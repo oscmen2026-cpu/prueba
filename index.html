@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090B10" />
-  <title>KUKCLIPS — Consola Gamer</title>
+  <title>KUKCLIPS PRO — Consola Gamer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -26,7 +26,8 @@
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
-    const STORAGE_KEY = 'kukclips_gamer_console_v10';
+    const STORAGE_KEY = 'kukclips_gamer_console_v11';
+    const WORKFLOW_FILE = 'render-voz.yml';
 
     const DEFAULT_NICHOS = [
       {
@@ -35,6 +36,28 @@
         tag: 'RECAP_MODE',
         desc: 'Gancho inicial + título y parte + narración cronológica rápida + cierre o cliffhanger.',
       },
+      {
+        id: 'botanica_hogar',
+        label: 'Botánica y hogar (Remotion)',
+        tag: 'TOON_MODE',
+        desc: 'Error común -> exageración chistosa -> solución práctica -> remate.',
+      },
+    ];
+
+    const REMOTION_COMPOSITIONS = [
+      { id: 'TierraMaceta', label: 'TierraMaceta (14 escenas)' },
+      { id: 'Gallinero', label: 'Gallinero (16 escenas)' },
+      { id: 'Elotero', label: 'Elotero (Fijo)' },
+    ];
+
+    const TIERRA_SCENE_IDS = [
+      'hook', 'cement', 'miners', 'drown', 'bugs', 'rewind',
+      'base', 'drain', 'food', 'holes', 'party', 'recap', 'final', 'cta'
+    ];
+
+    const GALLINERO_SCENE_IDS = [
+      'hook', 'night', 'box', 'stink', 'vents', 'hex', 'weld', 'dig',
+      'mud', 'perch', 'nest', 'blue', 'party', 'recap', 'final', 'cta'
     ];
 
     const FORMATS = [
@@ -43,7 +66,13 @@
       { id: '1:1', label: 'Cuadrado 1:1', short: '1:1' },
     ];
 
-    const DURATION_PRESETS = [60, 90, 120, 180, 300, 600];
+    const VOICES = [
+      { id: 'es-MX-JorgeNeural', label: 'Jorge (MX)', desc: 'Voz masculina directa' },
+      { id: 'es-MX-DaliaNeural', label: 'Dalia (MX)', desc: 'Voz femenina clara' },
+    ];
+
+    const SPEED_OPTIONS = ['-10%', '-5%', '+0%', '+5%', '+10%'];
+    const DURATION_PRESETS = [60, 90, 110, 180, 300, 600];
     const CHAPTER_PRESETS = [2, 3, 4, 5];
 
     const CTA_OPTIONS = [
@@ -55,69 +84,44 @@
       {
         id: 'comentar',
         label: 'Pedir comentario',
-        line: 'Comenta aquí abajo qué te pareció esta parte o qué harías tú.',
+        line: '¡Dime en los *comentarios* qué te pareció esta parte!',
       },
       {
         id: 'guardar',
         label: 'Guardar clip',
-        line: 'Guarda este video para no perderte cómo sigue la historia.',
+        line: 'Guarda este *video* para no perderte cómo sigue la historia.',
       },
       {
         id: 'seguir',
         label: 'Seguir canal / página',
-        line: 'Sigue el canal para ver el resumen completo sin perderte ninguna parte.',
+        line: 'Sigue el *canal* para ver el resumen completo sin perderte nada.',
       },
-    ];
-
-    const INITIAL_PAGES = [
-      { id: 'fb-recap', network: 'Facebook', name: 'Página Recaps MX', handle: '@recaps.mx' },
-      { id: 'tt-main', network: 'TikTok', name: 'TikTok KukClips Lab', handle: '@kukclips.lab' },
-      { id: 'yt-shorts', network: 'YouTube', name: 'YouTube Canal Principal', handle: '@KukClipsOficial' },
     ];
 
     const INITIAL_VIDEOS = [
       {
-        id: 'vid-joker-p1',
-        title: 'JokerParte1',
-        topic: 'Joker — Parte 1 de 3',
-        nicho: 'Resumen de películas',
+        id: 'vid-tierra-1',
+        pedido: 'KUK-1001',
+        composition: 'TierraMaceta',
+        title: 'TierraMaceta',
+        topic: '¿Tierra de jardín en maceta? (14 escenas)',
+        nicho: 'Botánica y hogar (Remotion)',
         format: '9:16',
-        duration: 110,
+        duration: 70,
         voice: 'es-MX-JorgeNeural',
         speed: '-5%',
         status: 'Listo',
         progress: 100,
-        createdAt: 'Hoy',
-        coverText: 'JOKER · PARTE 1 DE 3',
-        coverStyle: 'neon-grid',
-        headline: 'Esto es Joker — Parte 1 de 3',
-        description: 'Arranca el momento más tenso y sigue la historia paso a paso hasta el primer giro clave.',
-        hashtags: '#resumen #peliculas #joker #recap #kukclips',
-        scheduleMode: 'inmediato',
-        scheduleTime: '18:00',
-        selectedPageIds: ['fb-recap', 'tt-main', 'yt-shorts'],
-        pagePublishStatus: {
-          'fb-recap': 'Publicado',
-          'tt-main': 'Publicado',
-          'yt-shorts': 'Publicado',
-        },
-        notes: 'Buen gancho inicial y cierre de capítulo.',
+        createdAt: 'Ejemplo',
+        runUrl: 'https://github.com/oscmen2026-cpu/elotero/actions/workflows/render-voz.yml',
+        coverText: '¿TIERRA DE PATIO EN MACETA?',
+        headline: '¿Agarraste tierra del patio para tu maceta?',
+        description: 'Error común en macetas: se compacta como cemento y ahoga las raíces.',
+        hashtags: '#plantas #macetas #jardineria #kukclips',
         scenes: [
-          {
-            id: 'j-1',
-            narration: 'Arranca el momento más *tenso* de la historia. Esto es *Joker*, *parte 1 de 3*.',
-            visual: 'Gancho en 9:16 con título y parte 1/3 en pantalla.',
-          },
-          {
-            id: 'j-2',
-            narration: 'Después de lo ocurrido, todo empieza a *salirse de control* y surge el primer *giro clave*.',
-            visual: 'Narración cronológica rápida con énfasis en palabras clave.',
-          },
-          {
-            id: 'j-3',
-            narration: '¿Cómo va a reaccionar ante lo que acaba de pasar? Eso lo veremos en la *parte 2*.',
-            visual: 'Cliffhanger anunciando la parte 2.',
-          },
+          { id: 'hook', narration: '¿Agarraste tierra del *patio* para tu maceta... y ya te sientes *botánico*?', visual: 'Gancho inicial' },
+          { id: 'cement', narration: '¡Error! Al primer riego esa tierra se *compacta*... ¡y queda dura como *cemento*!', visual: 'Bloque de cemento' },
+          { id: 'cta', narration: '¡Dime en los *comentarios* cuántas plantas se te han *muerto* así!', visual: 'Cierre CTA' },
         ],
       },
     ];
@@ -126,16 +130,16 @@
       {
         id: 'm-1',
         role: 'assistant',
-        text: 'Consola **KukClips** operativa. Escribe una película o historia, elige **cuántos capítulos** y la **duración**, y manda cualquier parte directo a **Guion**.',
+        text: 'Consola **KukClips PRO** conectada a **render-voz.yml**. Configura tu **GitHub Token** y repositorio (`oscmen2026-cpu/elotero`) en **Ajustes** y toca **FABRICAR** en **Guion** para lanzar el render real.',
         scriptCandidate: null,
       },
     ];
 
     const QUICK_PROMPTS = [
       'Resumen en 3 capítulos de una película de suspenso',
+      'Guion estilo TierraMaceta sobre regar de más las plantas',
       'Haz más fuerte el gancho de apertura',
-      'Dame un cliffhanger para cerrar la parte 1',
-      'Cierre final con pregunta para comentarios',
+      'Cierre con pregunta para comentarios',
     ];
 
     function clampDuration(val) {
@@ -151,7 +155,7 @@
     }
 
     function toPascalSlug(text) {
-      const parts = String(text || 'RecapKuk')
+      const parts = String(text || 'TierraMaceta')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9\s]/g, ' ')
@@ -160,7 +164,7 @@
         .filter(Boolean)
         .slice(0, 3)
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
-      return parts.join('') || 'RecapKuk';
+      return parts.join('') || 'TierraMaceta';
     }
 
     function safeReadStorage() {
@@ -287,7 +291,7 @@
     function buildRecapChapters({ title, nichoLabel, totalChapters, duration, formatId }) {
       const total = clampChapters(totalChapters);
       const dur = clampDuration(duration);
-      const movieTitle = (title || 'esta película').trim();
+      const movieTitle = (title || 'esta historia').trim();
 
       return Array.from({ length: total }, (_, idx) => {
         const cap = idx + 1;
@@ -320,11 +324,61 @@
       ];
     }
 
-    function buildRecapScenes({ title, nichoLabel, chapter, totalChapters, format, duration, hook, ctaText }) {
+    function buildScenesForComposition({ composition, title, nichoLabel, chapter, totalChapters, format, duration, hook, ctaText }) {
+      const cleanTitle = (title || 'TierraMaceta').trim();
+      if (composition === 'TierraMaceta') {
+        const defaults = {
+          hook: hook || `¿Agarraste tierra del *patio* para tu maceta... y ya te sientes *botánico*?`,
+          cement: '¡Error! Al primer riego esa tierra se *compacta*... ¡y queda dura como *cemento*!',
+          miners: 'Pobres raíces: intentan crecer con *casco* y pico... pero ni *respirar* pueden.',
+          drown: 'Y luego le echas *agua*... como no drena, se hace un *pantano* y se pudren.',
+          bugs: '¡Pero aguas! Además metiste *plagas*, hongos y hasta *lombrices* de contrabando.',
+          rewind: '¡Rebobina! En maceta no usas tierra... usas *sustrato*.',
+          base: 'Primero: una base *ligera*, como fibra de *coco* o tierra preparada.',
+          drain: 'Segundo: algo que dé *aire*, como *perlita* o tezontle molido.',
+          food: 'Y tercero: *comida* de verdad... ponle humus de *lombriz*.',
+          holes: 'Y ojo, lo que nadie checa: ¡que la maceta tenga *hoyos* abajo!',
+          party: '¡*Felicidades*! Ahora el agua *drena* y tus raíces respiran felices.',
+          recap: 'Base *ligera*, perlita o *tezontle*, humus y buen *drenaje*.',
+          final: 'Y tú... ¿tienes una *maceta*, o un bloque de *concreto*?',
+          cta: ctaText || '¡Dime en los *comentarios* cuántas plantas se te han *muerto* así!',
+        };
+        return TIERRA_SCENE_IDS.map((sid) => ({
+          id: sid,
+          narration: defaults[sid] || '',
+          visual: `Escena ${sid} en composición TierraMaceta`,
+        }));
+      }
+
+      if (composition === 'Gallinero') {
+        const defaults = {
+          hook: hook || '¿Tienes gallinas y les pusiste una *caja* encima?... ¿Y crees que eso ya es un *gallinero*?',
+          night: '¡Error! En la noche llega el *tlacuache*... y ¡adiós *gallinas*!',
+          box: 'Entonces armas una *casita* de madera, bien *cerrada*.',
+          stink: '¡Pero aguas! La caca suelta *amoniaco*... y sin aire, se *enferman*.',
+          vents: '¿La solución? Le cortas *ventilas* arriba, para que salga el aire *malo*.',
+          hex: 'Luego les haces un patio con *malla* de gallinero... ¡Alto ahí! Esa malla es para que no *salgan*, no para que no entren.',
+          weld: '¡Rebobina! Usas malla de alambre *soldado*, mucho más *gruesa*.',
+          dig: '¿Pero qué crees? Escarba por *abajo*... entonces entierras la malla unos *30* centímetros.',
+          mud: 'Cuando llueve, el piso se vuelve *lodo*... ¡Échale *viruta* o paja!',
+          perch: 'Las gallinas duermen en *alto*. Ponles palos de *20* centímetros por gallina.',
+          nest: 'Si no, te ponen *huevos* por todos lados... pon un *nidal* oscuro por cada cuatro.',
+          blue: 'Y ojo, lo que nadie ve: con menos de *14* horas de luz, ¡ponen *menos* huevo!',
+          party: '¡*Felicidades*! Ahora sí tienes un *gallinero*.',
+          recap: 'Ventilas, malla *soldada* y enterrada, perchas, *nidales* y viruta.',
+          final: 'Y tú... ¿tienes un *gallinero*, o un *buffet* para el tlacuache?',
+          cta: ctaText || '¡Dime en los *comentarios* cuántas *tienes*!',
+        };
+        return GALLINERO_SCENE_IDS.map((sid) => ({
+          id: sid,
+          narration: defaults[sid] || '',
+          visual: `Escena ${sid} en composición Gallinero`,
+        }));
+      }
+
       const cap = Math.min(clampChapters(totalChapters), Math.max(1, Number(chapter) || 1));
       const total = clampChapters(totalChapters);
       const dur = clampDuration(duration);
-      const cleanTitle = (title || 'esta película').trim();
       const isLast = cap === total;
       const opening = hook || `Esto es *${cleanTitle}* (${nichoLabel}), *parte ${cap} de ${total}*.`;
       const defaultClosing = isLast
@@ -334,21 +388,19 @@
 
       return [
         {
-          id: `sc-${Date.now()}-1`,
+          id: 'hook',
           narration: `${opening} Arranca el tramo *${cap} de ${total}* con ritmo directo.`,
           visual: `Gancho en ${format} (${dur}s) con título y parte ${cap}/${total} en pantalla.`,
         },
         {
-          id: `sc-${Date.now()}-2`,
+          id: 'desarrollo',
           narration: `Después de lo ocurrido, la situación se complica y estalla un *giro clave* que cambia por completo el rumbo.`,
           visual: 'Narración cronológica ágil con cortes rápidos y palabras clave resaltadas.',
         },
         {
-          id: `sc-${Date.now()}-3`,
+          id: 'cta',
           narration: closing,
-          visual: isLast
-            ? 'Cierre con pregunta abierta para comentarios.'
-            : `Cliffhanger anunciando la parte ${cap + 1}.`,
+          visual: isLast ? 'Cierre con pregunta abierta para comentarios.' : `Cliffhanger anunciando la parte ${cap + 1}.`,
         },
       ];
     }
@@ -423,26 +475,28 @@
       const stored = safeReadStorage();
 
       const [activeTab, setActiveTab] = useState(
-        ['chat', 'ideas', 'guion', 'videos', 'ajustes'].includes(stored?.activeTab) ? stored.activeTab : 'ideas'
+        ['chat', 'ideas', 'guion', 'videos', 'ajustes'].includes(stored?.activeTab) ? stored.activeTab : 'guion'
       );
       const [keySoundEnabled, setKeySoundEnabled] = useState(
         typeof stored?.keySoundEnabled === 'boolean' ? stored.keySoundEnabled : true
       );
       const [geminiApiKey, setGeminiApiKey] = useState(stored?.geminiApiKey || '');
       const [githubToken, setGithubToken] = useState(stored?.githubToken || '');
-      const [githubRepo, setGithubRepo] = useState(stored?.githubRepo || 'oscmen2026-cpu/prueba');
+      const [githubRepo, setGithubRepo] = useState(stored?.githubRepo || 'oscmen2026-cpu/elotero');
       const [showGeminiKey, setShowGeminiKey] = useState(false);
       const [showGithubToken, setShowGithubToken] = useState(false);
-      const [pages] = useState(Array.isArray(stored?.pages) && stored.pages.length ? stored.pages : INITIAL_PAGES);
 
-      const [selectedNichoId, setSelectedNichoId] = useState('resumen_peliculas');
+      const [selectedNichoId, setSelectedNichoId] = useState(stored?.selectedNichoId || 'botanica_hogar');
       const [selectedFormat, setSelectedFormat] = useState(['9:16', '16:9', '1:1'].includes(stored?.selectedFormat) ? stored.selectedFormat : '9:16');
       const [totalChapters, setTotalChapters] = useState(() => clampChapters(stored?.totalChapters ?? 3));
       const [currentChapter, setCurrentChapter] = useState(() =>
         Math.min(clampChapters(stored?.totalChapters ?? 3), Math.max(1, Number(stored?.currentChapter) || 1))
       );
-      const [movieTitle, setMovieTitle] = useState(stored?.movieTitle || 'Joker');
-      const [duration, setDuration] = useState(() => clampDuration(stored?.duration ?? 110));
+      const [movieTitle, setMovieTitle] = useState(stored?.movieTitle || 'TierraMaceta');
+      const [duration, setDuration] = useState(() => clampDuration(stored?.duration ?? 70));
+
+      const [compositionId, setCompositionId] = useState(stored?.compositionId || 'TierraMaceta');
+      const [customComposition, setCustomComposition] = useState(stored?.customComposition || '');
 
       const activeNichoLabel =
         DEFAULT_NICHOS.find((n) => n.id === selectedNichoId)?.label || 'Resumen de películas';
@@ -458,16 +512,17 @@
       );
 
       const [workState, setWorkState] = useState({ active: false, scope: null, progress: 0, phase: '' });
-      const [videoName, setVideoName] = useState(stored?.videoName || 'JokerParte1');
+      const [videoName, setVideoName] = useState(stored?.videoName || 'TierraMaceta');
       const [voice, setVoice] = useState(stored?.voice || 'es-MX-JorgeNeural');
       const [speed, setSpeed] = useState(stored?.speed || '-5%');
-      const [selectedCtaId, setSelectedCtaId] = useState(stored?.selectedCtaId || 'cliffhanger');
+      const [selectedCtaId, setSelectedCtaId] = useState(stored?.selectedCtaId || 'comentar');
       const [hookVariants, setHookVariants] = useState(() => buildHookVariants(movieTitle, currentChapter, totalChapters));
       const [scenes, setScenes] = useState(() =>
         Array.isArray(stored?.scenes) && stored.scenes.length
           ? stored.scenes
-          : buildRecapScenes({
-              title: movieTitle,
+          : buildScenesForComposition({
+              composition: 'TierraMaceta',
+              title: 'TierraMaceta',
               nichoLabel: activeNichoLabel,
               chapter: currentChapter,
               totalChapters,
@@ -477,6 +532,9 @@
       );
 
       const [fabricateNote, setFabricateNote] = useState('');
+      const [fabricateError, setFabricateError] = useState('');
+      const [isSyncingRuns, setIsSyncingRuns] = useState(false);
+
       const [messages, setMessages] = useState(Array.isArray(stored?.messages) && stored.messages.length ? stored.messages : INITIAL_MESSAGES);
       const [chatInput, setChatInput] = useState('');
       const [isSendingChat, setIsSendingChat] = useState(false);
@@ -492,12 +550,14 @@
 
       const activeCta = CTA_OPTIONS.find((c) => c.id === selectedCtaId) || CTA_OPTIONS[0];
       const hasGeminiKey = Boolean(geminiApiKey && geminiApiKey.trim().length > 10);
-      const hasGithubConfig = Boolean(githubToken && githubToken.trim().length > 8 && githubRepo.trim().includes('/'));
+      const cleanRepo = githubRepo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+      const hasGithubConfig = Boolean(githubToken && githubToken.trim().length > 8 && cleanRepo.includes('/'));
+      const resolvedComposition = compositionId === '__custom__' ? (customComposition.trim() || 'TierraMaceta') : compositionId;
 
       function showToast(msg) {
         setToast(msg);
         if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-        toastTimerRef.current = window.setTimeout(() => setToast(''), 2300);
+        toastTimerRef.current = window.setTimeout(() => setToast(''), 2800);
       }
 
       function toggleKeySound(nextVal) {
@@ -518,13 +578,14 @@
           geminiApiKey,
           githubToken,
           githubRepo,
-          pages,
           selectedNichoId,
           selectedFormat,
           totalChapters,
           currentChapter,
           movieTitle,
           duration,
+          compositionId,
+          customComposition,
           videoName,
           voice,
           speed,
@@ -563,7 +624,7 @@
         const totalSteps = steps.length || 1;
         setWorkState({ active: true, scope, progress: pct, phase: steps[0] });
         workIntervalRef.current = window.setInterval(() => {
-          pct = Math.min(100, pct + 20);
+          pct = Math.min(100, pct + 25);
           const idx = Math.min(totalSteps - 1, Math.floor(((pct - 1) / 100) * totalSteps));
           setWorkState({ active: true, scope, progress: pct, phase: steps[idx] });
           if (pct >= 100) {
@@ -572,9 +633,29 @@
             window.setTimeout(() => {
               setWorkState({ active: false, scope: null, progress: 0, phase: '' });
               if (typeof onComplete === 'function') onComplete();
-            }, 180);
+            }, 160);
           }
-        }, 170);
+        }, 140);
+      }
+
+      function handleSelectComposition(nextComp) {
+        setCompositionId(nextComp);
+        if (nextComp !== '__custom__') {
+          setVideoName(nextComp);
+          setMovieTitle(nextComp);
+          setScenes(
+            buildScenesForComposition({
+              composition: nextComp,
+              title: nextComp,
+              nichoLabel: activeNichoLabel,
+              chapter: currentChapter,
+              totalChapters,
+              format: selectedFormat,
+              duration,
+            })
+          );
+          showToast(`Cargadas escenas de ${nextComp}`);
+        }
       }
 
       function handleGenerateChapters(nextChapters = totalChapters, withProgress = true) {
@@ -594,7 +675,7 @@
             })
           );
           if (withProgress) {
-            showToast(`Generados ${cleanTotal} capítulos de ${movieTitle || 'la película'}`);
+            showToast(`Generados ${cleanTotal} capítulos de ${movieTitle || 'la historia'}`);
           }
         };
 
@@ -620,16 +701,17 @@
           scope: 'guion',
           steps: [
             `ABRIENDO PARTE ${cap} DE ${totalChapters}`,
-            `FORMATO ${selectedFormat} · ${duration}s`,
+            `COMPOSICIÓN: ${resolvedComposition}`,
             'ESCENAS LISTAS',
           ],
           onComplete: () => {
             setMovieTitle(resolvedTitle);
             setCurrentChapter(cap);
-            setVideoName(toPascalSlug(`${resolvedTitle} Parte${cap}de${totalChapters}`));
+            setVideoName(toPascalSlug(`${resolvedTitle} Parte${cap}`));
             setHookVariants(buildHookVariants(resolvedTitle, cap, totalChapters));
             setScenes(
-              buildRecapScenes({
+              buildScenesForComposition({
+                composition: resolvedComposition,
                 title: resolvedTitle,
                 nichoLabel: activeNichoLabel,
                 chapter: cap,
@@ -641,6 +723,7 @@
               })
             );
             setFabricateNote('');
+            setFabricateError('');
             setActiveTab('guion');
             showToast(`Parte ${cap} de ${totalChapters} lista en Guion`);
           },
@@ -650,74 +733,187 @@
       function handleReplicateVideo(vid) {
         const nextDur = clampDuration(vid.duration);
         const nextFmt = vid.format || selectedFormat;
+        const comp = vid.composition || resolvedComposition;
         const copySlug = toPascalSlug(`${vid.title}Remix`);
         startAnimatedProgress({
           scope: 'guion',
           steps: [
             `REPLICANDO ${vid.title.toUpperCase()}`,
-            `FORMATO ${nextFmt} · ${nextDur}s`,
+            `COMPOSICIÓN ${comp} · ${nextDur}s`,
             'LISTO PARA EDITAR',
           ],
           onComplete: () => {
             setSelectedFormat(nextFmt);
             setDuration(nextDur);
             setVideoName(copySlug);
+            if (REMOTION_COMPOSITIONS.some((c) => c.id === comp)) {
+              setCompositionId(comp);
+            }
             if (Array.isArray(vid.scenes) && vid.scenes.length > 0) {
-              setScenes(vid.scenes.map((sc, i) => ({ ...sc, id: `rep-${Date.now()}-${i}` })));
+              setScenes(vid.scenes.map((sc) => ({ ...sc })));
             }
             setFabricateNote('');
+            setFabricateError('');
             setActiveTab('guion');
             showToast(`Replicado en Guion: ${copySlug}`);
           },
         });
       }
 
-      function handleFabricarVideo() {
-        const slug = toPascalSlug(videoName || `${movieTitle} Parte${currentChapter}`);
+      async function handleFabricarVideo() {
+        setFabricateError('');
+        setFabricateNote('');
+
+        if (!hasGithubConfig) {
+          setFabricateError('Falta configurar tu GitHub Token y Repositorio (oscmen2026-cpu/elotero) en Ajustes.');
+          setActiveTab('ajustes');
+          showToast('Configura tu GitHub Token en Ajustes');
+          return;
+        }
+
+        const targetVideo = resolvedComposition;
+        const slug = toPascalSlug(videoName || targetVideo);
         const safeDur = clampDuration(duration);
-        const pageIds = pages.map((p) => p.id);
-        const pageStatus = {};
-        pageIds.forEach((id) => { pageStatus[id] = 'Pendiente'; });
+        const pedidoCode = `KUK-${String(Date.now()).slice(-4)}`;
 
-        const created = {
-          id: `vid-${Date.now()}`,
-          title: slug,
-          topic: `${movieTitle} — Parte ${currentChapter} de ${totalChapters}`,
-          nicho: activeNichoLabel,
-          format: selectedFormat,
-          duration: safeDur,
-          voice,
-          speed,
-          status: 'Listo',
-          progress: 100,
-          createdAt: 'Ahora',
-          coverText: `${movieTitle.toUpperCase()} · P${currentChapter}/${totalChapters}`.slice(0, 28),
-          coverStyle: 'neon-grid',
-          headline: `${movieTitle} — Parte ${currentChapter} de ${totalChapters} (${safeDur}s)`,
-          description: `${activeNichoLabel}: Parte ${currentChapter} de ${totalChapters} de ${movieTitle}. ${activeCta.line.replace(/\*/g, '')}`,
-          hashtags: `#resumen #peliculas #parte${currentChapter} #kukclips`,
-          scheduleMode: 'inmediato',
-          scheduleTime: '20:00',
-          selectedPageIds: pageIds,
-          pagePublishStatus: pageStatus,
-          notes: '',
-          scenes: scenes.map((s) => ({ ...s })),
-        };
+        const guionPayload = JSON.stringify({
+          video: targetVideo,
+          titulo: movieTitle || slug,
+          nota: 'Las palabras entre *asteriscos* salen resaltadas en los subtítulos.',
+          escenas: scenes.map((sc, i) => ({
+            id: sc.id || `escena_${i + 1}`,
+            texto: sc.narration,
+          })),
+        });
 
-        startAnimatedProgress({
+        setWorkState({
+          active: true,
           scope: 'fabricar',
-          steps: [
-            `VALIDANDO PARTE ${currentChapter}/${totalChapters} (${safeDur}s)`,
-            `VOZ (${voice} · ${speed})`,
-            'PAQUETE LISTO (100%)',
-          ],
-          onComplete: () => {
+          progress: 35,
+          phase: `ENVIANDO A ${cleanRepo} (${WORKFLOW_FILE})...`,
+        });
+
+        try {
+          const dispatchUrl = `https://api.github.com/repos/${cleanRepo}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
+          const res = await fetch(dispatchUrl, {
+            method: 'POST',
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: `Bearer ${githubToken.trim()}`,
+              'X-GitHub-Api-Version': '2022-11-28',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              ref: 'main',
+              inputs: {
+                video: targetVideo,
+                voz: voice,
+                ritmo: speed,
+                guion: guionPayload,
+                pedido: pedidoCode,
+              },
+            }),
+          });
+
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            const apiMsg = errBody?.message || `HTTP ${res.status}`;
+            throw new Error(
+              res.status === 401 || res.status === 403
+                ? `GitHub rechazó el Token (${apiMsg}). Verifica permisos de Actions (Read & Write).`
+                : res.status === 404
+                ? `No se encontró ${cleanRepo}/${WORKFLOW_FILE}. Revisa el nombre del repositorio en Ajustes.`
+                : `Error de GitHub (${apiMsg})`
+            );
+          }
+
+          setWorkState({
+            active: true,
+            scope: 'fabricar',
+            progress: 100,
+            phase: `¡ENVIADO! PEDIDO ${pedidoCode} EN GITHUB ACTIONS`,
+          });
+
+          const actionsUrl = `https://github.com/${cleanRepo}/actions/workflows/${WORKFLOW_FILE}`;
+          const created = {
+            id: `vid-${Date.now()}`,
+            pedido: pedidoCode,
+            composition: targetVideo,
+            title: slug,
+            topic: `${targetVideo} · ${movieTitle} (${pedidoCode})`,
+            nicho: activeNichoLabel,
+            format: selectedFormat,
+            duration: safeDur,
+            voice,
+            speed,
+            status: 'En cola (GitHub)',
+            progress: 50,
+            createdAt: 'Ahora',
+            runUrl: actionsUrl,
+            coverText: `${(movieTitle || targetVideo).toUpperCase()} · ${pedidoCode}`.slice(0, 28),
+            headline: `${movieTitle || targetVideo} (${safeDur}s)`,
+            description: `${activeNichoLabel}: ${movieTitle || targetVideo} — Pedido ${pedidoCode}.`,
+            hashtags: `#kukclips #${targetVideo.toLowerCase()}`,
+            scenes: scenes.map((s) => ({ ...s })),
+          };
+
+          window.setTimeout(() => {
+            setWorkState({ active: false, scope: null, progress: 0, phase: '' });
             setVideos((prev) => [created, ...prev]);
             setExpandedVideoId(created.id);
-            setFabricateNote(`"${slug}" guardado en Mis Videos.`);
-            showToast(`Listo: ${slug}`);
-          },
-        });
+            setFabricateNote(`Pedido ${pedidoCode} enviado a GitHub Actions (${targetVideo}). Tarda 4–6 min en renderizar.`);
+            showToast(`¡Enviado a GitHub! ${pedidoCode}`);
+          }, 450);
+        } catch (err) {
+          setWorkState({ active: false, scope: null, progress: 0, phase: '' });
+          setFabricateError(err?.message || 'No se pudo conectar con GitHub.');
+          showToast('Error al enviar a GitHub');
+        }
+      }
+
+      async function handleSyncGitHubRuns() {
+        if (!hasGithubConfig || isSyncingRuns) {
+          if (!hasGithubConfig) showToast('Configura tu GitHub Token en Ajustes');
+          return;
+        }
+        setIsSyncingRuns(true);
+        try {
+          const runsUrl = `https://api.github.com/repos/${cleanRepo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=10`;
+          const res = await fetch(runsUrl, {
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: `Bearer ${githubToken.trim()}`,
+              'X-GitHub-Api-Version': '2022-11-28',
+            },
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const runs = Array.isArray(data?.workflow_runs) ? data.workflow_runs : [];
+
+          setVideos((prev) =>
+            prev.map((vid) => {
+              const matched = runs.find(
+                (r) =>
+                  (vid.pedido && String(r.name || '').includes(vid.pedido)) ||
+                  (vid.composition && String(r.name || '').includes(vid.composition) && vid.createdAt === 'Ahora')
+              );
+              if (!matched) return vid;
+              const isDone = matched.status === 'completed';
+              const isOk = matched.conclusion === 'success';
+              return {
+                ...vid,
+                status: isDone ? (isOk ? 'Listo (GitHub)' : `Error (${matched.conclusion || 'falló'})`) : 'Renderizando...',
+                progress: isDone ? (isOk ? 100 : 0) : 70,
+                runUrl: matched.html_url || vid.runUrl,
+              };
+            })
+          );
+          showToast(`Estado actualizado (${runs.length} ejecuciones leídas)`);
+        } catch {
+          showToast('No se pudo leer el estado en GitHub');
+        } finally {
+          setIsSyncingRuns(false);
+        }
       }
 
       async function handleSendChat(overrideText) {
@@ -737,7 +933,7 @@
               body: JSON.stringify({
                 contents: [{
                   parts: [{
-                    text: `Eres KukClips, creador de guiones de resumen de películas (${totalChapters} capítulos, parte ${currentChapter}, ${safeDur}s, formato ${selectedFormat}). Responde breve en español usando *asteriscos* para palabras clave. Prompt: ${text}`,
+                    text: `Eres KukClips, creador de guiones virales (${totalChapters} capítulos, parte ${currentChapter}, ${safeDur}s, formato ${selectedFormat}). Responde breve en español usando *asteriscos* para palabras clave. Prompt: ${text}`,
                   }],
                 }],
               }),
@@ -774,11 +970,12 @@
 
       function handleCopyPackage(vid) {
         const txt = [
-          `VIDEO: ${vid.title} (${vid.duration}s · ${vid.format} · ${vid.nicho})`,
-          `PORTADA: ${vid.coverText || vid.title}`,
+          `VIDEO: ${vid.title} (${vid.composition || ''} · ${vid.duration}s · ${vid.format})`,
+          `PEDIDO: ${vid.pedido || 'N/A'}`,
           `TÍTULO: ${vid.headline || vid.title}`,
           `DESCRIPCIÓN: ${vid.description || vid.topic}`,
           `HASHTAGS: ${vid.hashtags || '#kukclips'}`,
+          `ACTIONS: ${vid.runUrl || ''}`,
         ].join('\n');
         try {
           if (navigator?.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(() => {});
@@ -794,7 +991,7 @@
             <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setActiveTab('ideas')}
+                onClick={() => setActiveTab('guion')}
                 className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
               >
                 <div className="w-9 h-9 rounded-xl bg-[#121622] border border-[#00F5D4]/50 flex items-center justify-center shrink-0 text-[#00F5D4] font-mono font-black">
@@ -804,13 +1001,13 @@
                   <div className="flex items-center gap-1.5">
                     <span className="font-mono font-black tracking-wider text-sm text-white truncate">KUKCLIPS</span>
                     <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#9B5DE5]/20 text-[#D8B4FE] border border-[#9B5DE5]/40">
-                      CONSOLA GAMER
+                      PRO · ACTIONS
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400 truncate">
                     {workState.active
                       ? `${workState.phase} (${workState.progress}%)`
-                      : `${activeNichoLabel} · ${selectedFormat} · ${duration}s · ${totalChapters} caps`}
+                      : `${resolvedComposition} · ${voice.replace('es-MX-', '')} · ${speed}`}
                   </p>
                 </div>
               </button>
@@ -830,9 +1027,13 @@
                 <button
                   type="button"
                   onClick={() => setActiveTab('ajustes')}
-                  className="font-mono text-[11px] px-2.5 py-1.5 rounded-full border bg-[#121622] text-[#00F5D4] border-[#00F5D4]/35 cursor-pointer"
+                  className={`font-mono text-[11px] px-2.5 py-1.5 rounded-full border cursor-pointer ${
+                    hasGithubConfig
+                      ? 'bg-[#00E676]/15 text-[#00E676] border-[#00E676]/45'
+                      : 'bg-[#FF2A6D]/15 text-[#FF8FA3] border-[#FF2A6D]/45'
+                  }`}
                 >
-                  {hasGeminiKey || hasGithubConfig ? 'CONECTADO' : 'SIMULACIÓN'}
+                  {hasGithubConfig ? 'GITHUB LISTO' : 'FALTA TOKEN'}
                 </button>
               </div>
             </div>
@@ -923,7 +1124,7 @@
                         type="text"
                         value={movieTitle}
                         onChange={(e) => setMovieTitle(e.target.value)}
-                        placeholder="Ej. Joker, La Sociedad de la Nieve, Coco..."
+                        placeholder="Ej. TierraMaceta, Gallinero, Joker..."
                         className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2.5 text-sm text-white focus:outline-none"
                       />
                     </div>
@@ -1044,11 +1245,11 @@
                 <section className="space-y-3.5">
                   <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-[#00F5D4]">{activeNichoLabel.toUpperCase()}</span>
+                      <span className="font-mono text-xs font-bold text-[#00F5D4]">COMPOSICIÓN REMOTION (VIDEO)</span>
                       <select
                         value={currentChapter}
                         onChange={(e) => openChapterInScript(Number(e.target.value))}
-                        className="rounded-xl bg-[#090B10] border border-[#00F5D4]/50 px-3 py-1.5 font-mono text-xs font-bold text-white"
+                        className="rounded-xl bg-[#090B10] border border-[#00F5D4]/50 px-3 py-1 font-mono text-xs font-bold text-white"
                       >
                         {Array.from({ length: totalChapters }, (_, idx) => idx + 1).map((num) => (
                           <option key={num} value={num}>Parte {num} de {totalChapters}</option>
@@ -1056,8 +1257,56 @@
                       </select>
                     </div>
 
+                    <select
+                      value={compositionId}
+                      onChange={(e) => handleSelectComposition(e.target.value)}
+                      className="w-full rounded-xl bg-[#090B10] border border-[#9B5DE5]/60 px-3 py-2.5 text-sm font-mono font-bold text-[#D8B4FE] focus:outline-none"
+                    >
+                      {REMOTION_COMPOSITIONS.map((c) => (
+                        <option key={c.id} value={c.id}>{c.label}</option>
+                      ))}
+                      <option value="__custom__">Otra composición creada en src/Root.tsx...</option>
+                    </select>
+
+                    {compositionId === '__custom__' && (
+                      <input
+                        type="text"
+                        value={customComposition}
+                        onChange={(e) => setCustomComposition(e.target.value)}
+                        placeholder="Nombre exacto en src/Root.tsx (ej. JokerParte1)"
+                        className="w-full rounded-xl bg-[#090B10] border border-[#00F5D4]/50 px-3 py-2 text-sm font-mono text-[#00F5D4] focus:outline-none"
+                      />
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block font-mono text-[10px] text-slate-400 mb-1">VOZ NEURAL</label>
+                        <select
+                          value={voice}
+                          onChange={(e) => setVoice(e.target.value)}
+                          className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-2.5 py-2 text-xs font-mono text-white"
+                        >
+                          {VOICES.map((v) => (
+                            <option key={v.id} value={v.id}>{v.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-mono text-[10px] text-slate-400 mb-1">RITMO / VELOCIDAD</label>
+                        <select
+                          value={speed}
+                          onChange={(e) => setSpeed(e.target.value)}
+                          className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-2.5 py-2 text-xs font-mono text-[#00F5D4]"
+                        >
+                          {SPEED_OPTIONS.map((sp) => (
+                            <option key={sp} value={sp}>{sp}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
                     <div>
-                      <label className="block font-mono text-[11px] text-slate-400 mb-1">NOMBRE DEL CLIP</label>
+                      <label className="block font-mono text-[11px] text-slate-400 mb-1">ETIQUETA DEL PEDIDO</label>
                       <input
                         type="text"
                         value={videoName}
@@ -1114,12 +1363,15 @@
                   </div>
 
                   {scenes.map((sc, idx) => (
-                    <div key={sc.id} className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-2">
-                      <div className="font-mono text-xs font-bold text-[#9B5DE5]">ESCENA_0{idx + 1}</div>
+                    <div key={`${sc.id}-${idx}`} className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-bold text-[#9B5DE5]">ESCENA {idx + 1} · {sc.id}</span>
+                        <span className="font-mono text-[10px] text-slate-500">{resolvedComposition}</span>
+                      </div>
                       <textarea
-                        rows={3}
+                        rows={2}
                         value={sc.narration}
-                        onChange={(e) => setScenes((prev) => prev.map((item) => (item.id === sc.id ? { ...item, narration: e.target.value } : item)))}
+                        onChange={(e) => setScenes((prev) => prev.map((item, i) => (i === idx ? { ...item, narration: e.target.value } : item)))}
                         className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] p-2.5 text-sm text-white focus:outline-none"
                       />
                       <div className="p-2 rounded-xl bg-[#090B10]/80 border border-[#1E2638] text-xs">
@@ -1128,10 +1380,29 @@
                     </div>
                   ))}
 
+                  {fabricateError && (
+                    <div className="bg-[#121622] border border-[#FF2A6D]/70 rounded-2xl p-3.5 text-xs text-[#FFB3C6] space-y-2">
+                      <div className="font-mono font-bold text-[#FF2A6D]">ERROR AL ENVIAR A GITHUB</div>
+                      <p>{fabricateError}</p>
+                    </div>
+                  )}
+
                   {fabricateNote && (
-                    <div className="bg-[#121622] border border-[#00E676]/50 rounded-2xl p-3 text-xs text-[#D1FAE5] flex items-center justify-between">
-                      <span>{fabricateNote}</span>
-                      <button type="button" onClick={() => setActiveTab('videos')} className="font-mono font-bold text-[#00F5D4] underline cursor-pointer">Ver</button>
+                    <div className="bg-[#121622] border border-[#00E676]/60 rounded-2xl p-3.5 text-xs text-[#D1FAE5] space-y-2">
+                      <p>{fabricateNote}</p>
+                      <div className="flex items-center gap-3">
+                        <button type="button" onClick={() => setActiveTab('videos')} className="font-mono font-bold text-[#00F5D4] underline cursor-pointer">
+                          Ir a Mis Videos
+                        </button>
+                        <a
+                          href={`https://github.com/${cleanRepo}/actions/workflows/${WORKFLOW_FILE}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono font-bold text-[#D8B4FE] underline"
+                        >
+                          Ver en GitHub Actions ↗
+                        </a>
+                      </div>
                     </div>
                   )}
 
@@ -1141,7 +1412,7 @@
                     onClick={handleFabricarVideo}
                     className="w-full py-4 rounded-2xl bg-[#00F5D4] text-[#090B10] font-black text-sm tracking-wider uppercase cursor-pointer"
                   >
-                    FABRICAR PARTE {currentChapter}/{totalChapters}
+                    FABRICAR EN GITHUB ({resolvedComposition})
                   </button>
                 </section>
               </RotatingNeonFrame>
@@ -1149,38 +1420,71 @@
 
             {activeTab === 'videos' && (
               <section className="space-y-3.5">
+                <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-xs font-bold text-white">ESTADO EN GITHUB ACTIONS</div>
+                    <p className="text-[11px] text-slate-400 truncate">{cleanRepo} · {WORKFLOW_FILE}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSyncingRuns}
+                    onClick={handleSyncGitHubRuns}
+                    className="px-3 py-2 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/50 text-[#00F5D4] font-mono text-xs font-bold shrink-0 cursor-pointer"
+                  >
+                    {isSyncingRuns ? 'Revisando...' : 'Actualizar estado'}
+                  </button>
+                </div>
+
                 {videos.map((vid) => {
                   const isOpen = expandedVideoId === vid.id;
                   return (
                     <div key={vid.id} className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="font-mono text-base font-bold text-white">{vid.title}</h3>
-                          <p className="text-xs text-slate-300 mt-0.5">{vid.topic} · {vid.duration}s · {vid.format}</p>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-mono text-base font-bold text-white">{vid.title}</h3>
+                            {vid.pedido && (
+                              <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#9B5DE5]/20 text-[#D8B4FE] border border-[#9B5DE5]/40">
+                                {vid.pedido}
+                              </span>
+                            )}
+                            <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/35">
+                              {vid.status}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-300 mt-1">{vid.topic} · {vid.voice} · {vid.speed}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => setExpandedVideoId((curr) => (curr === vid.id ? null : vid.id))}
-                          className="px-2.5 py-1.5 rounded-xl bg-[#090B10] border border-[#1E2638] text-[11px] font-mono text-[#00F5D4] cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-xl bg-[#090B10] border border-[#1E2638] text-[11px] font-mono text-[#00F5D4] shrink-0 cursor-pointer"
                         >
                           {isOpen ? 'Cerrar' : 'Paquete'}
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-3 gap-2">
+                        <a
+                          href={vid.runUrl || `https://github.com/${cleanRepo}/actions/workflows/${WORKFLOW_FILE}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="py-2.5 rounded-xl bg-[#00F5D4] text-[#090B10] text-xs font-black text-center"
+                        >
+                          Abrir Actions ↗
+                        </a>
                         <button
                           type="button"
                           onClick={() => handleReplicateVideo(vid)}
                           className="py-2.5 rounded-xl bg-[#9B5DE5]/20 border border-[#9B5DE5]/50 text-white text-xs font-bold cursor-pointer"
                         >
-                          Replicar en Guion
+                          Replicar
                         </button>
                         <button
                           type="button"
                           onClick={() => handleCopyPackage(vid)}
                           className="py-2.5 rounded-xl bg-[#090B10] border border-[#1E2638] text-slate-200 text-xs font-bold cursor-pointer"
                         >
-                          {copiedId === vid.id ? 'Copiado' : 'Copiar paquete'}
+                          {copiedId === vid.id ? 'Copiado' : 'Copiar'}
                         </button>
                       </div>
 
@@ -1254,7 +1558,7 @@
                 </div>
 
                 <div>
-                  <label className="block font-mono text-xs text-[#9B5DE5] mb-1">GITHUB TOKEN</label>
+                  <label className="block font-mono text-xs text-[#9B5DE5] mb-1">GITHUB TOKEN (PERMISOS: ACTIONS READ & WRITE)</label>
                   <div className="flex gap-2">
                     <input
                       type={showGithubToken ? 'text' : 'password'}
@@ -1270,14 +1574,17 @@
                 </div>
 
                 <div>
-                  <label className="block font-mono text-xs text-slate-300 mb-1">REPOSITORIO GITHUB</label>
+                  <label className="block font-mono text-xs text-slate-300 mb-1">REPOSITORIO DEL MOTOR REMOTION</label>
                   <input
                     type="text"
                     value={githubRepo}
                     onChange={(e) => setGithubRepo(e.target.value)}
-                    placeholder="oscmen2026-cpu/prueba"
+                    placeholder="oscmen2026-cpu/elotero"
                     className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-sm font-mono text-white focus:outline-none"
                   />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Debe apuntar al repo donde está <code className="text-[#00F5D4]">.github/workflows/render-voz.yml</code> (por ejemplo <code className="text-[#00F5D4]">oscmen2026-cpu/elotero</code>).
+                  </p>
                 </div>
 
                 <button
