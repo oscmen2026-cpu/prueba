@@ -2,802 +2,738 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090B10" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="KukClips" />
-  <title>KukClips — Consola Gamer</title>
-  <link id="dynamic-icon" rel="icon" type="image/png" />
-  <link id="dynamic-apple-icon" rel="apple-touch-icon" />
-  <link id="dynamic-manifest" rel="manifest" />
+  <title>KUKCLIPS — Consola Gamer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       background-color: #090B10;
-      color: #F3F4F6;
+      color: #F1F5F9;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow-x: hidden;
     }
-    @keyframes spinBorder {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    .neon-ring {
-      position: relative;
-      overflow: hidden;
-      border-radius: 1rem;
-      padding: 2px;
-      background: #121622;
-    }
-    .neon-ring::before {
-      content: "";
-      position: absolute;
-      inset: -50%;
-      background: conic-gradient(from 0deg, #00F5D4, #9B5DE5, #00F5D4);
-      animation: spinBorder 4s linear infinite;
-      z-index: 0;
-    }
-    .neon-ring-inner {
-      position: relative;
-      z-index: 1;
-      background: #121622;
-      border-radius: calc(1rem - 2px);
-    }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: #090B10; }
-    ::-webkit-scrollbar-thumb { background: #1F2937; border-radius: 9999px; }
   </style>
 </head>
 <body>
   <div id="root"></div>
 
-  <script>
-    (function setupPWA() {
-      try {
-        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-          <rect width="512" height="512" rx="112" fill="#090B10"/>
-          <rect x="28" y="28" width="456" height="456" rx="92" fill="#121622" stroke="#00F5D4" stroke-width="10"/>
-          <circle cx="256" cy="256" r="165" fill="none" stroke="#9B5DE5" stroke-width="14" stroke-dasharray="260 40"/>
-          <circle cx="256" cy="256" r="130" fill="none" stroke="#00F5D4" stroke-width="6" opacity="0.7"/>
-          <polygon points="215,175 345,256 215,337" fill="#00F5D4"/>
-          <line x1="256" y1="70" x2="256" y2="115" stroke="#00F5D4" stroke-width="8" stroke-linecap="round"/>
-          <line x1="256" y1="397" x2="256" y2="442" stroke="#9B5DE5" stroke-width="8" stroke-linecap="round"/>
-          <line x1="70" y1="256" x2="115" y2="256" stroke="#00F5D4" stroke-width="8" stroke-linecap="round"/>
-          <line x1="397" y1="256" x2="442" y2="256" stroke="#9B5DE5" stroke-width="8" stroke-linecap="round"/>
-        </svg>`;
-        const svgUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
-        document.getElementById("dynamic-icon").href = svgUrl;
-        document.getElementById("dynamic-apple-icon").href = svgUrl;
-
-        const manifest = {
-          name: "KukClips — Consola Gamer",
-          short_name: "KukClips",
-          description: "Consola móvil de producción y automatización de clips virales.",
-          start_url: "./",
-          display: "standalone",
-          background_color: "#090B10",
-          theme_color: "#090B10",
-          icons: [
-            { src: svgUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-            { src: svgUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-          ]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-        document.getElementById("dynamic-manifest").href = URL.createObjectURL(manifestBlob);
-      } catch (e) {
-        console.warn("PWA setup skipped:", e);
-      }
-    })();
-  </script>
-
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
-    // Sonido mecánico gamer sintetizado con Web Audio API
-    function playGamerKeySound(enabled, type = "key") {
-      if (!enabled) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!window.__kukAudioCtx) window.__kukAudioCtx = new AudioCtx();
-        const ctx = window.__kukAudioCtx;
-        if (ctx.state === "suspended") ctx.resume();
+    const STORAGE_KEY = 'kukclips_gamer_console_v6';
 
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+    const NICHOS = [
+      {
+        id: 'resumen_peliculas',
+        label: 'Resumen de películas',
+        tag: 'RECAP_MODE',
+        desc: 'Gancho inicial + título y parte + narración cronológica rápida + cierre o cliffhanger.',
+      },
+    ];
 
-        if (type === "enter") {
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.exponentialRampToValueAtTime(95, now + 0.065);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-        } else if (type === "back") {
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(340, now);
-          osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-        } else {
-          const jitter = (Math.random() - 0.5) * 90;
-          osc.type = "square";
-          osc.frequency.setValueAtTime(620 + jitter, now);
-          osc.frequency.exponentialRampToValueAtTime(180, now + 0.03);
-          gain.gain.setValueAtTime(0.07, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
-        }
+    const FORMATS = [
+      { id: '9:16', label: 'Vertical 9:16', short: '9:16' },
+      { id: '16:9', label: 'Horizontal 16:9', short: '16:9' },
+      { id: '1:1', label: 'Cuadrado 1:1', short: '1:1' },
+    ];
 
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.08);
-      } catch (e) {}
+    const DURATION_PRESETS = [60, 90, 120, 180, 300, 600];
+    const CHAPTER_PRESETS = [2, 3, 4, 5];
+
+    function clampDuration(val) {
+      const num = Number(val);
+      if (!Number.isFinite(num) || num <= 0) return 110;
+      return Math.min(3600, Math.max(1, Math.round(num)));
     }
 
-    const DEFAULT_STATE = {
-      tab: "chat",
-      topic: "3 errores que arruinan tu retención en los primeros 3 segundos",
-      duration: 75,
-      niche: "Gaming & Tech",
-      ctaType: "Comenta 'CLIP' para la plantilla",
-      angle: "Mitos y Errores",
-      seriesPart: "Parte 1 de 3",
-      hooks: [
-        "Si tus videos mueren en 200 vistas, estás cometiendo este error al inicio.",
-        "Nadie te dice esto sobre el algoritmo de clips en 2026...",
-        "Cambia esta sola línea de tu guion y duplica tu retención hoy."
-      ],
-      selectedHookIdx: 0,
-      script: "00:00 - GANCHO: Si tus videos mueren en 200 vistas, estás cometiendo este error.\n00:08 - PROBLEMA: Empiezas saludando o dando contexto lento.\n00:25 - SOLUCIÓN: Abre directo con el resultado o el conflicto visual.\n00:55 - PRUEBA: Mira cómo sube la curva de retención al cortar el relleno.\n01:08 - CTA: Comenta 'CLIP' y te paso mi estructura exacta.",
-      coverTitle: "NO HAGAS ESTO AL INICIO",
-      coverBadge: "GUÍA PRO 2026",
-      platforms: { tiktok: true, facebook: true, youtube: true },
-      scheduleTime: "",
-      videos: [
-        {
-          id: "vid-1",
-          title: "3 errores que arruinan tu retención",
-          duration: 75,
-          progress: 100,
-          status: "Listo",
-          notes: "Subir en horario prime 19:00",
-          results: { tiktok: "Publicado", facebook: "Error", youtube: "Publicado" }
-        }
-      ],
-      settings: {
-        geminiKey: "",
-        githubToken: "",
-        repoOwner: "oscmen2026-cpu",
-        repoName: "prueba",
-        keySoundEnabled: true
+    function clampChapters(val) {
+      const num = Number(val);
+      if (!Number.isFinite(num) || num < 1) return 3;
+      return Math.min(20, Math.max(1, Math.round(num)));
+    }
+
+    function toPascalSlug(text) {
+      const parts = String(text || 'RecapKuk')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 3)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+      return parts.join('') || 'RecapKuk';
+    }
+
+    function safeReadStorage() {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return null;
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : null;
+      } catch {
+        return null;
       }
-    };
+    }
 
-    function App() {
-      const [state, setState] = useState(() => {
+    function safeWriteStorage(payload) {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return;
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {}
+    }
+
+    class GamerKeystrokeAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.lastPlayedAt = 0;
+      }
+      ensureContext() {
+        if (typeof window === 'undefined') return null;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!this.ctx) this.ctx = new AudioCtx();
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      }
+      play(keyType = 'char') {
         try {
-          const saved = localStorage.getItem("kukclips_v2_state");
-          return saved ? { ...DEFAULT_STATE, ...JSON.parse(saved) } : DEFAULT_STATE;
-        } catch {
-          return DEFAULT_STATE;
-        }
-      });
+          const nowMs = performance.now();
+          if (nowMs - this.lastPlayedAt < 24) return;
+          this.lastPlayedAt = nowMs;
 
-      const [chatInput, setChatInput] = useState("");
-      const [chatLog, setChatLog] = useState([
-        { role: "bot", text: "Consola KukClips lista. Escribe tu tema o dispara un guion de 60s–180s." }
-      ]);
-      const [toast, setToast] = useState("");
-      const [isGenerating, setIsGenerating] = useState(false);
-      const [genProgress, setGenProgress] = useState(100);
-      const [deferredPrompt, setDeferredPrompt] = useState(null);
+          const ctx = this.ensureContext();
+          if (!ctx) return;
 
-      useEffect(() => {
-        try {
-          localStorage.setItem("kukclips_v2_state", JSON.stringify(state));
+          const t = ctx.currentTime;
+          const isBackspace = keyType === 'backspace';
+          const isEnter = keyType === 'enter';
+
+          const clickDuration = isEnter ? 0.032 : 0.018;
+          const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * clickDuration));
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const channelData = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            channelData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+
+          const noiseSource = ctx.createBufferSource();
+          noiseSource.buffer = noiseBuffer;
+
+          const bandpass = ctx.createBiquadFilter();
+          bandpass.type = 'bandpass';
+          bandpass.frequency.setValueAtTime(
+            isBackspace ? 1650 : isEnter ? 2450 : 2150 + (Math.random() * 280 - 140),
+            t
+          );
+          bandpass.Q.setValueAtTime(2.6, t);
+
+          const clickGain = ctx.createGain();
+          const peakClick = isEnter ? 0.14 : isBackspace ? 0.09 : 0.11;
+          clickGain.gain.setValueAtTime(0.0001, t);
+          clickGain.gain.linearRampToValueAtTime(peakClick, t + 0.002);
+          clickGain.gain.exponentialRampToValueAtTime(0.0001, t + clickDuration);
+
+          noiseSource.connect(bandpass);
+          bandpass.connect(clickGain);
+          clickGain.connect(ctx.destination);
+          noiseSource.start(t);
+          noiseSource.stop(t + clickDuration + 0.005);
+
+          const thockDuration = isEnter ? 0.065 : isBackspace ? 0.048 : 0.038;
+          const osc = ctx.createOscillator();
+          osc.type = isEnter ? 'triangle' : 'sine';
+          const startFreq = isBackspace ? 135 : isEnter ? 195 : 165 + (Math.random() * 22 - 11);
+          const endFreq = isBackspace ? 58 : isEnter ? 74 : 66;
+
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(endFreq, t + thockDuration);
+
+          const thockGain = ctx.createGain();
+          const peakThock = isEnter ? 0.13 : isBackspace ? 0.08 : 0.095;
+          thockGain.gain.setValueAtTime(0.0001, t);
+          thockGain.gain.linearRampToValueAtTime(peakThock, t + 0.003);
+          thockGain.gain.exponentialRampToValueAtTime(0.0001, t + thockDuration);
+
+          osc.connect(thockGain);
+          thockGain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + thockDuration + 0.008);
         } catch {}
-      }, [state]);
+      }
+    }
+
+    const gamerKeyAudio = new GamerKeystrokeAudioEngine();
+
+    function classifyKeystrokeEvent(e) {
+      if (!e || e.metaKey || e.ctrlKey || e.altKey) return null;
+      const target = e.target;
+      if (!target) return null;
+      const tag = String(target.tagName || '').toUpperCase();
+      const isEditableInput =
+        tag === 'TEXTAREA' ||
+        (tag === 'INPUT' &&
+          !['checkbox', 'radio', 'range', 'color', 'file', 'button', 'submit'].includes(
+            String(target.type || '').toLowerCase()
+          )) ||
+        Boolean(target.isContentEditable);
+
+      if (!isEditableInput) return null;
+      if (e.key === 'Backspace' || e.key === 'Delete') return 'backspace';
+      if (e.key === 'Enter') return 'enter';
+      if (typeof e.key === 'string' && e.key.length === 1) return 'char';
+      return null;
+    }
+
+    function buildRecapIdeas({ title, nichoLabel, totalChapters, duration, formatId }) {
+      const total = clampChapters(totalChapters);
+      const dur = clampDuration(duration);
+      const movieTitle = (title || 'esta película').trim();
+
+      return Array.from({ length: total }, (_, idx) => {
+        const cap = idx + 1;
+        const isLast = cap === total;
+        return {
+          id: `recap-${Date.now()}-${cap}`,
+          chapter: cap,
+          totalChapters: total,
+          badge: `${nichoLabel.toUpperCase()} · PARTE ${cap}/${total}`,
+          title: `${movieTitle} — Parte ${cap} de ${total}`,
+          hook:
+            cap === 1
+              ? `Esto es *${movieTitle}*, *parte ${cap}*: arranca el momento más tenso antes de explicar el origen.`
+              : `Esto es *${movieTitle}*, *parte ${cap}*: retoma el punto crítico donde quedó la parte ${cap - 1}.`,
+          angle: isLast
+            ? 'Narración cronológica acelerada hasta el desenlace + reflexión final y pregunta para comentarios.'
+            : `Resumen cronológico del bloque ${cap} con giros clave y cierre con pregunta/cliffhanger para la parte ${cap + 1}.`,
+          format: formatId,
+          duration: dur,
+        };
+      });
+    }
+
+    function buildRecapScenes({ title, nichoLabel, chapter, totalChapters, format, duration }) {
+      const cap = Math.min(clampChapters(totalChapters), Math.max(1, Number(chapter) || 1));
+      const total = clampChapters(totalChapters);
+      const dur = clampDuration(duration);
+      const cleanTitle = (title || 'esta película').trim();
+      const isLast = cap === total;
+
+      return [
+        {
+          id: `sc-${Date.now()}-1`,
+          narration: `Arranca el momento más tenso de *${cleanTitle}*. Esto es *${cleanTitle}* (${nichoLabel}), *parte ${cap} de ${total}*.`,
+          visual: `Gancho en ${format} (${dur}s) con título y parte ${cap}/${total} en pantalla.`,
+        },
+        {
+          id: `sc-${Date.now()}-2`,
+          narration: `Después de lo ocurrido, la situación se complica y estalla un *giro clave* que cambia por completo el rumbo de la historia.`,
+          visual: 'Narración cronológica ágil con cortes rápidos y palabras clave resaltadas.',
+        },
+        {
+          id: `sc-${Date.now()}-3`,
+          narration: isLast
+            ? `Así termina esta historia de *${cleanTitle}*. ¿Qué te pareció el final? Cuéntalo en los *comentarios*.`
+            : `¿Cómo va a salir de este problema? Eso lo veremos en la *parte ${cap + 1}*.`,
+          visual: isLast
+            ? 'Cierre final con pregunta abierta para comentarios.'
+            : `Cliffhanger de cierre anunciando la parte ${cap + 1}.`,
+        },
+      ];
+    }
+
+    function renderAsteriskHighlights(text) {
+      if (!text) return null;
+      return String(text).split(/(\*[^*]+\*)/g).map((piece, idx) => {
+        if (piece.startsWith('*') && piece.endsWith('*') && piece.length > 2) {
+          return (
+            <span
+              key={idx}
+              className="px-1.5 py-0.5 mx-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] font-semibold border border-[#00F5D4]/30"
+            >
+              {piece.slice(1, -1)}
+            </span>
+          );
+        }
+        return <React.Fragment key={idx}>{piece}</React.Fragment>;
+      });
+    }
+
+    function KukClipsApp() {
+      const stored = safeReadStorage();
+
+      const [activeTab, setActiveTab] = useState(
+        ['ideas', 'guion', 'videos', 'ajustes'].includes(stored?.activeTab) ? stored.activeTab : 'ideas'
+      );
+      const [keySoundEnabled, setKeySoundEnabled] = useState(
+        typeof stored?.keySoundEnabled === 'boolean' ? stored.keySoundEnabled : true
+      );
+      const [selectedNichoId, setSelectedNichoId] = useState('resumen_peliculas');
+      const [selectedFormat, setSelectedFormat] = useState(
+        ['9:16', '16:9', '1:1'].includes(stored?.selectedFormat) ? stored.selectedFormat : '9:16'
+      );
+      const [totalChapters, setTotalChapters] = useState(() => clampChapters(stored?.totalChapters ?? 3));
+      const [currentChapter, setCurrentChapter] = useState(() =>
+        Math.min(clampChapters(stored?.totalChapters ?? 3), Math.max(1, Number(stored?.currentChapter) || 1))
+      );
+      const [movieTitle, setMovieTitle] = useState(stored?.movieTitle || 'Joker');
+      const [duration, setDuration] = useState(() => clampDuration(stored?.duration ?? 110));
+
+      const activeNicho = NICHOS.find((n) => n.id === selectedNichoId) || NICHOS[0];
+
+      const [ideas, setIdeas] = useState(() =>
+        buildRecapIdeas({
+          title: stored?.movieTitle || 'Joker',
+          nichoLabel: activeNicho.label,
+          totalChapters: clampChapters(stored?.totalChapters ?? 3),
+          duration: clampDuration(stored?.duration ?? 110),
+          formatId: ['9:16', '16:9', '1:1'].includes(stored?.selectedFormat) ? stored.selectedFormat : '9:16',
+        })
+      );
+
+      const [videoName, setVideoName] = useState(stored?.videoName || 'JokerCap1de3');
+      const [scenes, setScenes] = useState(() =>
+        buildRecapScenes({
+          title: stored?.movieTitle || 'Joker',
+          nichoLabel: activeNicho.label,
+          chapter: 1,
+          totalChapters: clampChapters(stored?.totalChapters ?? 3),
+          format: ['9:16', '16:9', '1:1'].includes(stored?.selectedFormat) ? stored.selectedFormat : '9:16',
+          duration: clampDuration(stored?.duration ?? 110),
+        })
+      );
+
+      const [videos, setVideos] = useState(Array.isArray(stored?.videos) ? stored.videos : []);
+      const [toast, setToast] = useState('');
+      const toastTimerRef = useRef(null);
+
+      function showToast(msg) {
+        setToast(msg);
+        if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = window.setTimeout(() => setToast(''), 2200);
+      }
+
+      function refreshRecaps(nextTitle = movieTitle, nextChapters = totalChapters, nextDur = duration, nextFmt = selectedFormat) {
+        const cleanTotal = clampChapters(nextChapters);
+        const cleanCap = Math.min(currentChapter, cleanTotal);
+        setTotalChapters(cleanTotal);
+        setCurrentChapter(cleanCap);
+        setIdeas(
+          buildRecapIdeas({
+            title: nextTitle,
+            nichoLabel: activeNicho.label,
+            totalChapters: cleanTotal,
+            duration: clampDuration(nextDur),
+            formatId: nextFmt,
+          })
+        );
+      }
 
       useEffect(() => {
-        const handler = (e) => {
-          e.preventDefault();
-          setDeferredPrompt(e);
+        if (!keySoundEnabled) return undefined;
+        function handleKeyDown(e) {
+          const kind = classifyKeystrokeEvent(e);
+          if (kind) gamerKeyAudio.play(kind);
+        }
+        window.addEventListener('keydown', handleKeyDown, { capture: true });
+        return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
+      }, [keySoundEnabled]);
+
+      useEffect(() => {
+        safeWriteStorage({
+          activeTab,
+          keySoundEnabled,
+          selectedNichoId,
+          selectedFormat,
+          totalChapters,
+          currentChapter,
+          movieTitle,
+          duration,
+          videoName,
+          scenes,
+          videos,
+        });
+      }, [
+        activeTab,
+        keySoundEnabled,
+        selectedNichoId,
+        selectedFormat,
+        totalChapters,
+        currentChapter,
+        movieTitle,
+        duration,
+        videoName,
+        scenes,
+        videos,
+      ]);
+
+      function openChapterInScript(capNumber) {
+        const cap = Math.min(totalChapters, Math.max(1, Number(capNumber) || 1));
+        setCurrentChapter(cap);
+        setVideoName(toPascalSlug(`${movieTitle} Cap${cap}de${totalChapters}`));
+        setScenes(
+          buildRecapScenes({
+            title: movieTitle,
+            nichoLabel: activeNicho.label,
+            chapter: cap,
+            totalChapters,
+            format: selectedFormat,
+            duration,
+          })
+        );
+        setActiveTab('guion');
+        showToast(`Guion cargado: Parte ${cap} de ${totalChapters}`);
+      }
+
+      function handleSaveChapter() {
+        const item = {
+          id: `vid-${Date.now()}`,
+          title: toPascalSlug(videoName || `${movieTitle} Cap${currentChapter}`),
+          summary: `${activeNicho.label} · ${movieTitle} · Parte ${currentChapter}/${totalChapters} · ${duration}s · ${selectedFormat}`,
+          scenes,
         };
-        window.addEventListener("beforeinstallprompt", handler);
-        return () => window.removeEventListener("beforeinstallprompt", handler);
-      }, []);
-
-      const showToast = (msg) => {
-        setToast(msg);
-        setTimeout(() => setToast(""), 2800);
-      };
-
-      const handleKeyDown = (e) => {
-        const soundOn = state.settings?.keySoundEnabled;
-        if (e.key === "Enter") playGamerKeySound(soundOn, "enter");
-        else if (e.key === "Backspace" || e.key === "Delete") playGamerKeySound(soundOn, "back");
-        else if (e.key.length === 1) playGamerKeySound(soundOn, "key");
-      };
-
-      const handleInstallApp = async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          await deferredPrompt.userChoice;
-          setDeferredPrompt(null);
-        } else {
-          showToast("En Chrome: toca ⋮ arriba a la derecha > 'Agregar a la pantalla principal'");
-        }
-      };
-
-      const generateClipPackage = async (customTopic) => {
-        const topic = (customTopic || state.topic).trim();
-        if (!topic) return;
-        setIsGenerating(true);
-        setGenProgress(15);
-
-        const interval = setInterval(() => {
-          setGenProgress((p) => (p < 90 ? p + 15 : p));
-        }, 250);
-
-        let generatedHooks = [
-          `El secreto detrás de "${topic}" que casi nadie aplica bien.`,
-          `Probé "${topic}" durante 7 días y esto pasó con las vistas.`,
-          `Deja de perder tiempo: así se domina "${topic}" en ${state.duration}s.`
-        ];
-        let generatedScript = `00:00 - GANCHO (${state.seriesPart}): ${generatedHooks[0]}\n00:12 - CONTEXTO RÁPIDO: Por qué ${topic} falla en la mayoría de canales.\n00:35 - PASO CLAVE (${state.angle}): Ejecuta este ajuste exacto sin relleno.\n00:58 - CIERRE & CTA: ${state.ctaType}.`;
-
-        if (state.settings.geminiKey) {
-          try {
-            const res = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.settings.geminiKey)}`,
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  contents: [{
-                    parts: [{
-                      text: `Eres un guionista experto en videos cortos virales (${state.duration} segundos, nicho ${state.niche}, enfoque ${state.angle}, ${state.seriesPart}). Tema: "${topic}". CTA: "${state.ctaType}". Devuelve JSON estricto con {"hooks":["h1","h2","h3"],"script":"guion con marcas de tiempo","coverTitle":"TITULO CORTO PORTADA"}.`
-                    }]
-                  }]
-                })
-              }
-            );
-            const data = await res.json();
-            const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-            const match = raw.match(/\{[\s\S]*\}/);
-            if (match) {
-              const parsed = JSON.parse(match[0]);
-              if (Array.isArray(parsed.hooks) && parsed.hooks.length) generatedHooks = parsed.hooks;
-              if (parsed.script) generatedScript = parsed.script;
-              if (parsed.coverTitle) setState((s) => ({ ...s, coverTitle: parsed.coverTitle }));
-            }
-          } catch (err) {
-            showToast("Usando motor local (revisa tu Gemini API Key)");
-          }
-        }
-
-        clearInterval(interval);
-        setGenProgress(100);
-        setIsGenerating(false);
-
-        const newVideo = {
-          id: "vid-" + Date.now(),
-          title: topic,
-          duration: state.duration,
-          progress: 100,
-          status: "Listo",
-          notes: `Enfoque: ${state.angle} | ${state.seriesPart}`,
-          results: {
-            tiktok: state.platforms.tiktok ? "Programado" : "Omitido",
-            facebook: state.platforms.facebook ? "Programado" : "Omitido",
-            youtube: state.platforms.youtube ? "Programado" : "Omitido"
-          }
-        };
-
-        setState((s) => ({
-          ...s,
-          topic,
-          hooks: generatedHooks,
-          selectedHookIdx: 0,
-          script: generatedScript,
-          videos: [newVideo, ...s.videos]
-        }));
-        showToast("Paquete de clip generado y guardado");
-      };
-
-      const syncToGitHub = async () => {
-        const { githubToken, repoOwner, repoName } = state.settings;
-        if (!githubToken) {
-          showToast("Agrega tu GitHub Token en Ajustes primero");
-          setState((s) => ({ ...s, tab: "ajustes" }));
-          return;
-        }
-        try {
-          showToast("Sincronizando con GitHub...");
-          const path = `clips/clip_${Date.now()}.json`;
-          const payload = {
-            topic: state.topic,
-            duration: state.duration,
-            hook: state.hooks[state.selectedHookIdx],
-            script: state.script,
-            coverTitle: state.coverTitle,
-            platforms: state.platforms,
-            scheduleTime: state.scheduleTime,
-            createdAt: new Date().toISOString()
-          };
-          const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
-          const res = await fetch(`https://api.github.com/repos/${repoOwner}/${repoName}/contents/${path}`, {
-            method: "PUT",
-            headers: {
-              Authorization: `Bearer ${githubToken}`,
-              "Content-Type": "application/json",
-              Accept: "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              message: `KukClips: ${state.topic.slice(0, 40)}`,
-              content: contentB64
-            })
-          });
-          if (res.ok) {
-            showToast(`Subido a ${repoOwner}/${repoName} (${path})`);
-          } else {
-            const err = await res.json();
-            showToast(`Error GitHub: ${err.message || res.status}`);
-          }
-        } catch (e) {
-          showToast("Error de red al conectar con GitHub");
-        }
-      };
-
-      const copyPackage = () => {
-        const text = `TEMA: ${state.topic}\nDURACIÓN: ${state.duration}s\nGANCHO: ${state.hooks[state.selectedHookIdx]}\nPORTADA: ${state.coverTitle}\n\nGUION:\n${state.script}`;
-        navigator.clipboard?.writeText(text);
-        showToast("Paquete copiado al portapapeles");
-      };
-
-      const retryPlatform = (vidId, net) => {
-        setState((s) => ({
-          ...s,
-          videos: s.videos.map((v) =>
-            v.id === vidId ? { ...v, results: { ...v.results, [net]: "Publicado" } } : v
-          )
-        }));
-        showToast(`Reintento exitoso en ${net.toUpperCase()}`);
-      };
-
-      const tabs = [
-        { id: "chat", label: "Chat" },
-        { id: "ideas", label: "Ideas" },
-        { id: "guion", label: "Guion" },
-        { id: "videos", label: "Mis Videos" },
-        { id: "ajustes", label: "Ajustes" }
-      ];
+        setVideos((prev) => [item, ...prev]);
+        showToast(`Guardado: ${item.title}`);
+        setActiveTab('videos');
+      }
 
       return (
-        <div className="min-h-screen bg-[#090B10] text-gray-100 pb-24 max-w-md mx-auto border-x border-gray-800/70">
-          {/* Header */}
-          <header className="sticky top-0 z-30 bg-[#090B10]/95 backdrop-blur border-b border-cyan-500/20 px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#121622] border border-[#00F5D4] flex items-center justify-center shadow-[0_0_12px_rgba(0,245,212,0.35)]">
-                <span className="text-[#00F5D4] font-black text-sm">▶</span>
+        <div className="min-h-screen w-full bg-[#090B10] text-slate-100 flex flex-col">
+          <header className="sticky top-0 z-30 bg-[#090B10]/95 backdrop-blur border-b border-[#1E2638] px-3.5 py-2.5">
+            <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono font-black text-sm text-white truncate">KUKCLIPS</span>
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 truncate">
+                    {activeNicho.label}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {selectedFormat} · {duration}s · {totalChapters} caps
+                </p>
               </div>
-              <div>
-                <h1 className="text-sm font-extrabold tracking-wide text-white flex items-center gap-1.5">
-                  KUKCLIPS <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-600/30 text-purple-300 border border-purple-500/40">PRO</span>
-                </h1>
-                <p className="text-[11px] text-cyan-400/80">Consola Móvil de Clips</p>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-1.5">
               <button
-                onClick={() =>
-                  setState((s) => ({
-                    ...s,
-                    settings: { ...s.settings, keySoundEnabled: !s.settings.keySoundEnabled }
-                  }))
-                }
-                className={`text-[10px] font-bold px-2 py-1 rounded-lg border transition ${
-                  state.settings.keySoundEnabled
-                    ? "bg-cyan-500/15 border-cyan-400 text-cyan-300"
-                    : "bg-gray-900 border-gray-700 text-gray-400"
+                type="button"
+                onClick={() => {
+                  const next = !keySoundEnabled;
+                  setKeySoundEnabled(next);
+                  if (next) gamerKeyAudio.play('enter');
+                }}
+                className={`font-mono text-[11px] px-2.5 py-1.5 rounded-full border shrink-0 cursor-pointer ${
+                  keySoundEnabled
+                    ? 'bg-[#9B5DE5]/20 text-[#D8B4FE] border-[#9B5DE5]/50'
+                    : 'bg-[#121622] text-slate-400 border-[#1E2638]'
                 }`}
               >
-                {state.settings.keySoundEnabled ? "🔊 TECLAS" : "🔇 MUDO"}
-              </button>
-              <button
-                onClick={handleInstallApp}
-                className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#00F5D4] to-[#9B5DE5] text-black shadow"
-              >
-                + ÍCONO CEL
+                {keySoundEnabled ? 'TECLAS ON' : 'SILENCIO ON'}
               </button>
             </div>
           </header>
 
           {toast && (
-            <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#121622] border border-[#00F5D4] text-cyan-200 text-xs px-3.5 py-2 rounded-full shadow-lg">
-              {toast}
+            <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none">
+              <div className="bg-[#121622] border border-[#00F5D4]/60 text-white px-3.5 py-2.5 rounded-xl text-xs font-semibold text-center">
+                {toast}
+              </div>
             </div>
           )}
 
-          {/* Barra de progreso animada */}
-          <div className="px-4 pt-3">
-            <div className="neon-ring">
-              <div className="neon-ring-inner p-3 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-purple-300 font-semibold">
-                    {isGenerating ? "Renderizando paquete..." : "Estado del motor"}
-                  </span>
-                  <div className="text-xs text-gray-300 truncate max-w-[210px]">{state.topic}</div>
-                </div>
-                <div className="text-right">
-                  <span className="text-lg font-black text-[#00F5D4]">{genProgress}%</span>
-                  <div className="text-[10px] text-gray-400">{state.duration}s</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Contenido por pestaña */}
-          <main className="p-4 space-y-4">
-            {state.tab === "chat" && (
-              <div className="space-y-3">
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 h-64 overflow-y-auto space-y-2.5">
-                  {chatLog.map((m, i) => (
-                    <div
-                      key={i}
-                      className={`text-xs p-2.5 rounded-xl max-w-[88%] ${
-                        m.role === "user"
-                          ? "ml-auto bg-purple-600/30 border border-purple-500/40 text-white"
-                          : "bg-[#090B10] border border-cyan-500/30 text-cyan-100"
-                      }`}
-                    >
-                      {m.text}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex gap-2">
-                  <input
-                    value={chatInput}
-                    onKeyDown={handleKeyDown}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="Escribe una idea o tema para clip..."
-                    className="flex-1 bg-[#121622] border border-gray-700 focus:border-[#00F5D4] rounded-xl px-3 py-2.5 text-xs outline-none"
-                  />
-                  <button
-                    onClick={() => {
-                      if (!chatInput.trim()) return;
-                      const msg = chatInput.trim();
-                      setChatLog((l) => [...l, { role: "user", text: msg }, { role: "bot", text: `Generando estructura viral para: "${msg}"` }]);
-                      setChatInput("");
-                      generateClipPackage(msg);
-                    }}
-                    className="px-4 py-2.5 rounded-xl bg-[#00F5D4] text-black font-extrabold text-xs"
-                  >
-                    Crear
-                  </button>
-                </div>
-
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-gray-400">Duración del clip (60s–180s)</span>
-                    <span className="font-bold text-[#00F5D4]">{state.duration} seg</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="60"
-                    max="180"
-                    step="15"
-                    value={state.duration}
-                    onChange={(e) => setState((s) => ({ ...s, duration: Number(e.target.value) }))}
-                    className="w-full accent-[#00F5D4]"
-                  />
-                </div>
-              </div>
-            )}
-
-            {state.tab === "ideas" && (
-              <div className="space-y-3">
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 space-y-2.5">
-                  <label className="text-xs font-bold text-cyan-300">Tema principal</label>
-                  <input
-                    value={state.topic}
-                    onKeyDown={handleKeyDown}
-                    onChange={(e) => setState((s) => ({ ...s, topic: e.target.value }))}
-                    className="w-full bg-[#090B10] border border-gray-700 rounded-xl px-3 py-2 text-xs"
-                  />
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <div>
-                      <label className="text-[11px] text-gray-400">Enfoque</label>
-                      <select
-                        value={state.angle}
-                        onChange={(e) => setState((s) => ({ ...s, angle: e.target.value }))}
-                        className="w-full mt-1 bg-[#090B10] border border-gray-700 rounded-lg px-2 py-1.5 text-xs"
-                      >
-                        <option>Mitos y Errores</option>
-                        <option>Secreto Oculto</option>
-                        <option>Antes vs Después</option>
-                        <option>Tutorial Express</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-gray-400">Serie</label>
-                      <select
-                        value={state.seriesPart}
-                        onChange={(e) => setState((s) => ({ ...s, seriesPart: e.target.value }))}
-                        className="w-full mt-1 bg-[#090B10] border border-gray-700 rounded-lg px-2 py-1.5 text-xs"
-                      >
-                        <option>Clip Único</option>
-                        <option>Parte 1 de 3</option>
-                        <option>Parte 2 de 3</option>
-                        <option>Parte 3 de 3</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-purple-300">Variantes de Gancho (3s)</span>
-                    <button
-                      onClick={() => generateClipPackage()}
-                      className="text-[11px] text-[#00F5D4] font-bold"
-                    >
-                      ↻ Regenerar
-                    </button>
-                  </div>
-                  {state.hooks.map((h, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setState((s) => ({ ...s, selectedHookIdx: idx }))}
-                      className={`w-full text-left p-2.5 rounded-xl border text-xs transition ${
-                        state.selectedHookIdx === idx
-                          ? "bg-cyan-500/15 border-[#00F5D4] text-white"
-                          : "bg-[#090B10] border-gray-800 text-gray-400"
-                      }`}
-                    >
-                      #{idx + 1}: {h}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {state.tab === "guion" && (
-              <div className="space-y-3">
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-[#00F5D4]">Guion Editable ({state.duration}s)</span>
-                    <button onClick={copyPackage} className="text-[11px] bg-gray-800 px-2.5 py-1 rounded-lg">
-                      Copiar
-                    </button>
-                  </div>
-                  <textarea
-                    rows={7}
-                    value={state.script}
-                    onKeyDown={handleKeyDown}
-                    onChange={(e) => setState((s) => ({ ...s, script: e.target.value }))}
-                    className="w-full bg-[#090B10] border border-gray-700 rounded-xl p-2.5 text-xs leading-relaxed"
-                  />
+          <main className="flex-1 w-full max-w-xl mx-auto px-3.5 pt-3.5 pb-24 space-y-3.5">
+            {activeTab === 'ideas' && (
+              <section className="space-y-3.5">
+                <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
                   <div>
-                    <label className="text-[11px] text-gray-400">CTA Variable</label>
+                    <label className="block font-mono text-[11px] text-[#9B5DE5] mb-1">
+                      NICHO ACTIVO
+                    </label>
+                    <select
+                      value={selectedNichoId}
+                      onChange={(e) => setSelectedNichoId(e.target.value)}
+                      className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2.5 text-sm font-bold text-[#00F5D4] focus:outline-none"
+                    >
+                      {NICHOS.map((n) => (
+                        <option key={n.id} value={n.id}>
+                          {n.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-[11px] text-slate-400 mt-1">{activeNicho.desc}</p>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] text-[#00F5D4] mb-1">
+                      PELÍCULA O HISTORIA
+                    </label>
                     <input
-                      value={state.ctaType}
-                      onKeyDown={handleKeyDown}
-                      onChange={(e) => setState((s) => ({ ...s, ctaType: e.target.value }))}
-                      className="w-full mt-1 bg-[#090B10] border border-gray-700 rounded-xl px-3 py-2 text-xs"
+                      type="text"
+                      value={movieTitle}
+                      onChange={(e) => setMovieTitle(e.target.value)}
+                      placeholder="Ej. Joker, La Sociedad de la Nieve, Coco..."
+                      className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2.5 text-sm text-white focus:outline-none"
                     />
                   </div>
-                </div>
 
-                {/* Portada con zona segura */}
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 space-y-2">
-                  <span className="text-xs font-bold text-purple-300">Portada & Zona Segura (9:16)</span>
-                  <input
-                    value={state.coverTitle}
-                    onKeyDown={handleKeyDown}
-                    onChange={(e) => setState((s) => ({ ...s, coverTitle: e.target.value }))}
-                    className="w-full bg-[#090B10] border border-gray-700 rounded-xl px-3 py-2 text-xs font-bold uppercase"
-                  />
-                  <div className="relative mx-auto w-40 h-64 rounded-xl bg-gradient-to-br from-[#121622] via-[#1c1438] to-[#090B10] border border-cyan-500/40 flex flex-col items-center justify-center p-3 text-center overflow-hidden">
-                    <div className="absolute inset-x-3 inset-y-10 border border-dashed border-cyan-400/50 rounded-lg pointer-events-none" />
-                    <span className="text-[9px] px-2 py-0.5 rounded bg-[#00F5D4] text-black font-black mb-2">
-                      {state.coverBadge}
-                    </span>
-                    <p className="text-sm font-black text-white leading-tight drop-shadow">
-                      {state.coverTitle}
-                    </p>
-                    <span className="absolute bottom-2 text-[9px] text-gray-400">Zona segura TikTok/Reels/Shorts</span>
-                  </div>
-                </div>
-
-                {/* Publicación múltiple y GitHub */}
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 space-y-2.5">
-                  <span className="text-xs font-bold text-white">Publicación & Automatización</span>
-                  <div className="flex gap-2">
-                    {["tiktok", "facebook", "youtube"].map((net) => (
-                      <button
-                        key={net}
-                        onClick={() =>
-                          setState((s) => ({
-                            ...s,
-                            platforms: { ...s.platforms, [net]: !s.platforms[net] }
-                          }))
-                        }
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold uppercase border ${
-                          state.platforms[net]
-                            ? "bg-purple-600/30 border-purple-400 text-white"
-                            : "bg-[#090B10] border-gray-800 text-gray-500"
-                        }`}
-                      >
-                        {net}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    onClick={syncToGitHub}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#00F5D4] to-[#9B5DE5] text-black font-black text-xs shadow-lg"
-                  >
-                    🚀 Enviar JSON a GitHub ({state.settings.repoName})
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {state.tab === "videos" && (
-              <div className="space-y-3">
-                {state.videos.map((v) => (
-                  <div key={v.id} className="bg-[#121622] border border-gray-800 rounded-2xl p-3 space-y-2">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h3 className="text-xs font-bold text-white">{v.title}</h3>
-                        <p className="text-[11px] text-gray-400">{v.duration}s • {v.notes}</p>
-                      </div>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">
-                        {v.status}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-[#9B5DE5] font-bold">
+                        ¿CUÁNTOS CAPÍTULOS?
                       </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={totalChapters}
+                        onChange={(e) => refreshRecaps(movieTitle, e.target.value, duration, selectedFormat)}
+                        className="w-20 rounded-xl bg-[#090B10] border border-[#9B5DE5]/60 px-2.5 py-1 text-right font-mono text-sm font-bold text-[#D8B4FE] focus:outline-none"
+                      />
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5 pt-1">
-                      {Object.entries(v.results).map(([net, st]) => (
-                        <div key={net} className="bg-[#090B10] border border-gray-800 rounded-lg p-2 text-center">
-                          <div className="text-[10px] uppercase text-gray-400">{net}</div>
-                          <div className={`text-[11px] font-bold ${st === "Error" ? "text-red-400" : "text-[#00F5D4]"}`}>
-                            {st}
-                          </div>
-                          {st === "Error" && (
-                            <button
-                              onClick={() => retryPlatform(v.id, net)}
-                              className="mt-1 text-[10px] underline text-purple-300"
-                            >
-                              Reintentar
-                            </button>
-                          )}
-                        </div>
+
+                    <div className="grid grid-cols-4 gap-2">
+                      {CHAPTER_PRESETS.map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => refreshRecaps(movieTitle, num, duration, selectedFormat)}
+                          className={`py-2 rounded-xl font-mono text-xs font-bold border cursor-pointer ${
+                            totalChapters === num
+                              ? 'bg-[#9B5DE5] text-white border-[#9B5DE5]'
+                              : 'bg-[#090B10] text-slate-300 border-[#1E2638]'
+                          }`}
+                        >
+                          {num} caps
+                        </button>
                       ))}
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
 
-            {state.tab === "ajustes" && (
-              <div className="space-y-3">
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 space-y-3">
-                  <h2 className="text-xs font-bold text-[#00F5D4]">Llaves & Repositorio GitHub</h2>
-                  <div>
-                    <label className="text-[11px] text-gray-400">Google Gemini API Key</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {FORMATS.map((fmt) => (
+                      <button
+                        key={fmt.id}
+                        type="button"
+                        onClick={() => setSelectedFormat(fmt.id)}
+                        className={`p-2 rounded-xl border text-center cursor-pointer ${
+                          selectedFormat === fmt.id
+                            ? 'bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] font-bold'
+                            : 'bg-[#090B10] border-[#1E2638] text-slate-400'
+                        }`}
+                      >
+                        <div className="font-mono text-xs">{fmt.short}</div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-300">Duración por capítulo (seg)</span>
                     <input
-                      type="password"
-                      value={state.settings.geminiKey}
-                      onKeyDown={handleKeyDown}
-                      onChange={(e) =>
-                        setState((s) => ({ ...s, settings: { ...s.settings, geminiKey: e.target.value } }))
-                      }
-                      placeholder="AIzaSy..."
-                      className="w-full mt-1 bg-[#090B10] border border-gray-700 rounded-xl px-3 py-2 text-xs"
+                      type="number"
+                      min={1}
+                      max={3600}
+                      value={duration}
+                      onChange={(e) => setDuration(clampDuration(e.target.value))}
+                      className="w-24 rounded-xl bg-[#090B10] border border-[#00F5D4]/50 px-2.5 py-1.5 text-right font-mono text-sm font-bold text-[#00F5D4] focus:outline-none"
                     />
                   </div>
-                  <div>
-                    <label className="text-[11px] text-gray-400">GitHub Token (Fine-grained)</label>
-                    <input
-                      type="password"
-                      value={state.settings.githubToken}
-                      onKeyDown={handleKeyDown}
-                      onChange={(e) =>
-                        setState((s) => ({ ...s, settings: { ...s.settings, githubToken: e.target.value } }))
-                      }
-                      placeholder="github_pat_..."
-                      className="w-full mt-1 bg-[#090B10] border border-gray-700 rounded-xl px-3 py-2 text-xs"
-                    />
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {DURATION_PRESETS.map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setDuration(sec)}
+                        className={`py-1.5 rounded-xl font-mono text-xs font-bold border cursor-pointer ${
+                          duration === sec
+                            ? 'bg-[#00F5D4] text-[#090B10] border-[#00F5D4]'
+                            : 'bg-[#090B10] text-slate-300 border-[#1E2638]'
+                        }`}
+                      >
+                        {sec}s
+                      </button>
+                    ))}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-[11px] text-gray-400">Usuario GitHub</label>
-                      <input
-                        value={state.settings.repoOwner}
-                        onKeyDown={handleKeyDown}
-                        onChange={(e) =>
-                          setState((s) => ({ ...s, settings: { ...s.settings, repoOwner: e.target.value } }))
-                        }
-                        className="w-full mt-1 bg-[#090B10] border border-gray-700 rounded-xl px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-gray-400">Repositorio</label>
-                      <input
-                        value={state.settings.repoName}
-                        onKeyDown={handleKeyDown}
-                        onChange={(e) =>
-                          setState((s) => ({ ...s, settings: { ...s.settings, repoName: e.target.value } }))
-                        }
-                        className="w-full mt-1 bg-[#090B10] border border-gray-700 rounded-xl px-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
 
-                <div className="bg-[#121622] border border-gray-800 rounded-2xl p-3 flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-bold text-white">Sonido de teclado gamer</div>
-                    <div className="text-[11px] text-gray-400">Efecto mecánico táctil al escribir</div>
-                  </div>
                   <button
-                    onClick={() =>
-                      setState((s) => ({
-                        ...s,
-                        settings: { ...s.settings, keySoundEnabled: !s.settings.keySoundEnabled }
-                      }))
-                    }
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
-                      state.settings.keySoundEnabled ? "bg-[#00F5D4] text-black" : "bg-gray-800 text-gray-400"
-                    }`}
+                    type="button"
+                    onClick={() => {
+                      refreshRecaps(movieTitle, totalChapters, duration, selectedFormat);
+                      showToast(`Generados ${totalChapters} capítulos de ${movieTitle}`);
+                    }}
+                    className="w-full py-3 rounded-xl bg-[#00F5D4] text-[#090B10] font-black text-sm cursor-pointer"
                   >
-                    {state.settings.keySoundEnabled ? "Activado" : "Desactivado"}
+                    GENERAR {totalChapters} CAPÍTULOS
                   </button>
                 </div>
 
-                <div className="bg-[#121622] border border-purple-500/30 rounded-2xl p-3 space-y-1.5">
-                  <div className="text-xs font-bold text-purple-300">📲 Instalar ícono en tu celular</div>
-                  <p className="text-[11px] text-gray-300 leading-relaxed">
-                    1. Sube este archivo <b>index.html</b> a tu repositorio <b>{state.settings.repoOwner}/{state.settings.repoName}</b> y activa <b>GitHub Pages</b>.<br/>
-                    2. Abre el enlace en Chrome desde tu teléfono.<br/>
-                    3. Toca <b>⋮</b> (arriba a la derecha) → <b>"Agregar a la pantalla principal"</b> para tener el ícono gamer de KukClips en tu inicio.
-                  </p>
+                <div className="space-y-3">
+                  {ideas.map((item) => (
+                    <div key={item.id} className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#9B5DE5]/20 text-[#D8B4FE] border border-[#9B5DE5]/40">
+                          {item.badge}
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-400">
+                          {item.format} · {item.duration}s
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                      <div className="text-xs text-slate-200 bg-[#090B10] border border-[#1E2638] rounded-xl p-2.5">
+                        {renderAsteriskHighlights(item.hook)}
+                      </div>
+                      <p className="text-xs text-slate-400">{item.angle}</p>
+                      <button
+                        type="button"
+                        onClick={() => openChapterInScript(item.chapter)}
+                        className="w-full py-2.5 rounded-xl bg-[#192033] border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold cursor-pointer"
+                      >
+                        Abrir Parte {item.chapter} en Guion
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              </div>
+              </section>
+            )}
+
+            {activeTab === 'guion' && (
+              <section className="space-y-3.5">
+                <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-[#00F5D4]">
+                      {activeNicho.label.toUpperCase()}
+                    </span>
+                    <select
+                      value={currentChapter}
+                      onChange={(e) => openChapterInScript(Number(e.target.value))}
+                      className="rounded-xl bg-[#090B10] border border-[#00F5D4]/50 px-3 py-1.5 font-mono text-xs font-bold text-white"
+                    >
+                      {Array.from({ length: totalChapters }, (_, idx) => idx + 1).map((num) => (
+                        <option key={num} value={num}>
+                          Parte {num} de {totalChapters}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] text-slate-400 mb-1">
+                      NOMBRE DEL ARCHIVO
+                    </label>
+                    <input
+                      type="text"
+                      value={videoName}
+                      onChange={(e) => setVideoName(e.target.value)}
+                      className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-sm font-mono text-[#00F5D4] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {scenes.map((sc, idx) => (
+                  <div key={sc.id} className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-2">
+                    <div className="font-mono text-xs font-bold text-[#9B5DE5]">BLOQUE_0{idx + 1}</div>
+                    <textarea
+                      rows={3}
+                      value={sc.narration}
+                      onChange={(e) =>
+                        setScenes((prev) =>
+                          prev.map((item) => (item.id === sc.id ? { ...item, narration: e.target.value } : item))
+                        )
+                      }
+                      className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] p-2.5 text-sm text-white focus:outline-none"
+                    />
+                    <div className="p-2 rounded-xl bg-[#090B10]/80 border border-[#1E2638] text-xs">
+                      {renderAsteriskHighlights(sc.narration)}
+                    </div>
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={handleSaveChapter}
+                  className="w-full py-4 rounded-2xl bg-[#00F5D4] text-[#090B10] font-black text-sm tracking-wider uppercase cursor-pointer"
+                >
+                  GUARDAR PARTE {currentChapter}/{totalChapters}
+                </button>
+              </section>
+            )}
+
+            {activeTab === 'videos' && (
+              <section className="space-y-3">
+                {videos.length === 0 ? (
+                  <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 text-xs text-slate-400">
+                    Aún no has guardado partes aquí. Abre una parte en Guion y toca Guardar.
+                  </div>
+                ) : (
+                  videos.map((v) => (
+                    <div key={v.id} className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-1">
+                      <div className="font-mono text-sm font-bold text-white">{v.title}</div>
+                      <div className="text-xs text-[#00E676]">{v.summary}</div>
+                    </div>
+                  ))
+                )}
+              </section>
+            )}
+
+            {activeTab === 'ajustes' && (
+              <section className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-mono text-xs font-bold text-white">Sonido de teclas gamer</div>
+                    <p className="text-xs text-slate-400">Activa o silencia el clic al escribir.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !keySoundEnabled;
+                      setKeySoundEnabled(next);
+                      if (next) gamerKeyAudio.play('enter');
+                    }}
+                    className={`px-3.5 py-2 rounded-xl font-mono text-xs font-black border cursor-pointer ${
+                      keySoundEnabled
+                        ? 'bg-[#00F5D4] text-[#090B10] border-[#00F5D4]'
+                        : 'bg-[#090B10] text-slate-400 border-[#1E2638]'
+                    }`}
+                  >
+                    {keySoundEnabled ? 'ACTIVADO' : 'SILENCIADO'}
+                  </button>
+                </div>
+              </section>
             )}
           </main>
 
-          {/* Navegación inferior de 5 secciones */}
-          <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-[#090B10]/95 backdrop-blur border-t border-gray-800 px-2 py-2 flex justify-around z-40">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setState((s) => ({ ...s, tab: t.id }))}
-                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
-                  state.tab === t.id
-                    ? "bg-gradient-to-r from-[#00F5D4]/20 to-[#9B5DE5]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                    : "text-gray-400"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+          <nav className="fixed bottom-0 inset-x-0 z-40 bg-[#090B10]/95 border-t border-[#1E2638] px-1.5 py-1.5">
+            <div className="max-w-xl mx-auto grid grid-cols-4 gap-1">
+              {[
+                { id: 'ideas', label: 'Capítulos' },
+                { id: 'guion', label: 'Guion' },
+                { id: 'videos', label: 'Mis Clips' },
+                { id: 'ajustes', label: 'Ajustes' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`py-2.5 px-1 rounded-xl text-xs font-bold cursor-pointer ${
+                    activeTab === tab.id
+                      ? 'bg-[#00F5D4]/12 text-[#00F5D4] border border-[#00F5D4]/35'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </nav>
         </div>
       );
     }
 
-    const root = ReactDOM.createRoot(document.getElementById("root"));
-    root.render(<App />);
+    ReactDOM.createRoot(document.getElementById('root')).render(<KukClipsApp />);
   </script>
 </body>
 </html>
