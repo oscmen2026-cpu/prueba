@@ -1,344 +1,3255 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#090b10" />
-  <title>KUKCLIPS PRO — Consola</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #090b10;
-      color: #f1f5f9;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding-bottom: 76px;
+```react
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  MessageSquare,
+  Sparkles,
+  FileText,
+  Film,
+  Settings,
+  Send,
+  Plus,
+  Trash2,
+  Copy,
+  Check,
+  Repeat,
+  Download,
+  Play,
+  Sliders,
+  Cpu,
+  Wifi,
+  WifiOff,
+  ChevronRight,
+  Zap,
+  Volume2,
+  Clock,
+  Layers,
+  RotateCcw,
+  Eye,
+  EyeOff,
+  Terminal,
+  CheckCircle2,
+  Loader2,
+  Bookmark,
+  AlertTriangle,
+  Calendar,
+  RefreshCw,
+  Package,
+  ShieldCheck,
+  Keyboard,
+  VolumeX,
+} from 'lucide-react';
+
+/**
+ * KUKCLIPS — Consola Gamer (Single-File React Application)
+ * - Always renders an immediate dark obsidian (#090B10) & charcoal (#121622) interface
+ *   with neon cyan (#00F5D4) and electric purple (#9B5DE5) accents.
+ * - Protected by an ErrorBoundary and safe localStorage helpers so malformed/corrupted
+ *   storage or missing browser APIs never cause a blank card or crash.
+ * - 5 core sections: Chat, Ideas, Guion, Mis Videos, Ajustes.
+ * - Duration starts at 60s and ranges from 60s to 180s (presets, -/+ buttons, slider).
+ * - Animated rotating neon frame with live percentage (0% - 100%) and phase status.
+ * - Hook A/B variations, 3-part series generator, error/myth angles, variable CTA,
+ * - Package copy/JSON export, and real Gemini/GitHub inputs with local fallback.
+ * - Synthesized mechanical/tactile gamer keystroke sound engine using Web Audio API
+ *   (zero external audio files needed) with persistent enable/disable control in
+ *   the header bar and Ajustes.
+ */
+
+const STORAGE_KEY = 'kukclips_gamer_console_v3';
+
+const DEFAULT_NICHOS = [
+  {
+    id: 'topografia',
+    label: 'Topografía y Terrenos',
+    tag: 'LOADOUT_01',
+    desc: 'Medición a pasos, linderos, desniveles, escrituras y errores al comprar lote.',
+  },
+  {
+    id: 'hogar',
+    label: 'Hogar y Mascotas',
+    tag: 'LOADOUT_02',
+    desc: 'Plantas, macetas, patio, gallinero y rutinas prácticas con remate claro.',
+  },
+  {
+    id: 'negocios',
+    label: 'Negocios Locales',
+    tag: 'LOADOUT_03',
+    desc: 'Atención rápida, claridad de precios, errores comunes y seguimiento de clientes.',
+  },
+];
+
+const FORMATS = [
+  { id: '9:16', label: 'Vertical 9:16', short: '9:16' },
+  { id: '16:9', label: 'Horizontal 16:9', short: '16:9' },
+  { id: '1:1', label: 'Cuadrado 1:1', short: '1:1' },
+];
+
+const VOICES = [
+  { id: 'es-MX-JorgeNeural', label: 'Jorge (MX)', desc: 'Voz masculina directa' },
+  { id: 'es-MX-DaliaNeural', label: 'Dalia (MX)', desc: 'Voz femenina clara' },
+];
+
+const DURATION_PRESETS = [60, 90, 120, 180];
+
+const CTA_OPTIONS = [
+  {
+    id: 'comentar',
+    label: 'Pedir comentario',
+    line: 'Comenta aquí abajo si ya te pasó o qué harías tú en ese caso.',
+  },
+  {
+    id: 'guardar',
+    label: 'Guardar clip',
+    line: 'Guarda este video para revisarlo justo antes de tomar la decisión.',
+  },
+  {
+    id: 'compartir',
+    label: 'Compartir a alguien',
+    line: 'Mándaselo a alguien que necesita ver esto antes de avanzar.',
+  },
+  {
+    id: 'seguir',
+    label: 'Seguir canal / página',
+    line: 'Sigue el canal para más clips directos sin rodeos.',
+  },
+];
+
+const INITIAL_PAGES = [
+  { id: 'fb-topo', network: 'Facebook', name: 'Página Topografía MX', handle: '@topografia.mx' },
+  { id: 'fb-hogar', network: 'Facebook', name: 'Página Hogar y Patio', handle: '@hogarypatio' },
+  { id: 'tt-main', network: 'TikTok', name: 'TikTok KukClips Lab', handle: '@kukclips.lab' },
+  { id: 'yt-shorts', network: 'YouTube', name: 'YouTube Canal Principal', handle: '@KukClipsOficial' },
+];
+
+const INITIAL_TEMPLATES = [
+  {
+    id: 'tpl-60',
+    name: 'Clip 60s · Jorge',
+    nichoId: 'topografia',
+    format: '9:16',
+    duration: 60,
+    voice: 'es-MX-JorgeNeural',
+    speed: '-5%',
+    ctaId: 'comentar',
+  },
+  {
+    id: 'tpl-90',
+    name: 'Guía 90s · Dalia',
+    nichoId: 'hogar',
+    format: '9:16',
+    duration: 90,
+    voice: 'es-MX-DaliaNeural',
+    speed: '+0%',
+    ctaId: 'guardar',
+  },
+];
+
+const INITIAL_VIDEOS = [
+  {
+    id: 'vid-gallinero',
+    title: 'GallineroPro',
+    topic: 'Cómo armar un gallinero funcional sin errores de humedad ni ventilación',
+    nicho: 'Hogar y Mascotas',
+    format: '9:16',
+    duration: 60,
+    voice: 'es-MX-JorgeNeural',
+    speed: '-5%',
+    status: 'Listo',
+    progress: 100,
+    createdAt: 'Hoy',
+    coverText: 'NO ARMES ASÍ TU GALLINERO',
+    coverStyle: 'neon-grid',
+    headline: 'El error al armar un gallinero que arruina todo desde el primer día',
+    description:
+      'Revisa ventilación superior, buen drenaje y protección real antes de meter aves. Un ajuste a tiempo evita pérdidas y trabajo doble.',
+    hashtags: '#gallinero #hogar #mascotas #kukclips #tipspracticos',
+    scheduleMode: 'inmediato',
+    scheduleTime: '18:00',
+    selectedPageIds: ['fb-hogar', 'tt-main', 'yt-shorts'],
+    pagePublishStatus: {
+      'fb-hogar': 'Publicado',
+      'tt-main': 'Publicado',
+      'yt-shorts': 'Publicado',
+    },
+    notes: 'Buen gancho inicial; probar comparativa de costos en la siguiente entrega.',
+    scenes: [
+      {
+        id: 'g-1',
+        narration:
+          'Todos creen que armar un *gallinero* es poner cuatro tablas y ya... hasta que llega la *primera lluvia*.',
+        visual: 'Plano vertical 9:16 mostrando estructura y énfasis de texto en neón.',
+      },
+      {
+        id: 'g-2',
+        narration:
+          'Si descuidas la *ventilación arriba* o el *drenaje*, las aves sufren con la *humedad*.',
+        visual: 'Flechas de flujo de aire y zona seca en pantalla.',
+      },
+      {
+        id: 'g-3',
+        narration: 'Comenta aquí abajo si ya te pasó o qué harías tú en ese caso.',
+        visual: 'Cierre limpio con llamada a comentar.',
+      },
+    ],
+  },
+  {
+    id: 'vid-tierramaceta',
+    title: 'TierraMaceta',
+    topic: 'Por qué tu planta se debilita aunque uses sustrato caro y cómo corregir el drenaje',
+    nicho: 'Hogar y Mascotas',
+    format: '9:16',
+    duration: 75,
+    voice: 'es-MX-DaliaNeural',
+    speed: '-5%',
+    status: 'Listo',
+    progress: 100,
+    createdAt: 'Hoy',
+    coverText: 'POR QUÉ SE APAGÓ TU PLANTA',
+    coverStyle: 'topo-pulse',
+    headline: 'El fallo oculto en la maceta que ahoga la raíz aunque riegues bien',
+    description:
+      'No siempre es falta de agua: un sustrato compacto sin aireación ni drenaje frena el crecimiento. Mira cómo detectarlo y corregirlo.',
+    hashtags: '#plantas #macetas #jardineria #kukclips #hogar',
+    scheduleMode: 'inmediato',
+    scheduleTime: '19:30',
+    selectedPageIds: ['fb-hogar', 'tt-main'],
+    pagePublishStatus: {
+      'fb-hogar': 'Publicado',
+      'tt-main': 'Error',
+    },
+    notes: 'TikTok marcó reintento pendiente; usar reintento rápido en esa página.',
+    scenes: [
+      {
+        id: 't-1',
+        narration:
+          'Compras la *tierra de maceta* más cara y en pocos días la planta ya se ve *cansada*.',
+        visual: 'Primer plano de maceta con palabra clave resaltada.',
+      },
+      {
+        id: 't-2',
+        narration:
+          'El problema suele ser *sustrato apelmazado* que impide que respire la *raíz*.',
+        visual: 'Comparación visual de drenaje y aireación.',
+      },
+      {
+        id: 't-3',
+        narration: 'Guarda este video para revisarlo justo antes de tomar la decisión.',
+        visual: 'Cierre con invitación a guardar el clip.',
+      },
+    ],
+  },
+];
+
+const INITIAL_MESSAGES = [
+  {
+    id: 'm-1',
+    role: 'assistant',
+    text: 'Consola **KukClips** operativa. Pide ideas, *ganchos A/B*, *series de 3 partes*, *errores y mitos*, o manda una propuesta directo a **Guion**.',
+    scriptCandidate: null,
+  },
+];
+
+const QUICK_PROMPTS = [
+  '3 ideas sobre medir terrenos a pasos y linderos',
+  'Haz más fuerte el gancho de apertura',
+  'Dame un cierre corto y directo para el clip',
+  'Serie en 3 partes para negocio local',
+];
+
+function clampDuration60To180(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 60;
+  return Math.min(180, Math.max(60, Math.round(num)));
+}
+
+function toPascalSlug(text) {
+  const parts = String(text || 'ClipKuk')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+  return parts.join('') || 'ClipKuk';
+}
+
+function safeReadStorage() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeWriteStorage(payload) {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Fail silently if storage quota or privacy mode blocks writes
+  }
+}
+
+/**
+ * Synthesized Mechanical / Tactile Gamer Keystroke Sound Engine (Web Audio API).
+ * Zero external audio files required:
+ * - Crisp high-frequency switch click + subtle low-end chassis thock
+ * - Distinct subtle pitch/filter accent for Backspace and Enter keys
+ * - Rate-limited safely for rapid mobile/desktop typing without clipping
+ */
+class GamerKeystrokeAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.lastPlayedAt = 0;
+  }
+
+  ensureContext() {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
     }
-    .wrap { max-width: 600px; margin: 0 auto; padding: 12px; }
-    .card {
-      background: #121622;
-      border: 1px solid #1e2638;
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
     }
-    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase; }
-    input, select, textarea {
-      width: 100%;
-      background: #090b10;
-      color: #fff;
-      border: 1px solid #27324a;
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 14px;
+    return this.ctx;
+  }
+
+  play(keyType = 'char') {
+    try {
+      const nowMs = performance.now();
+      // Prevent audio overlap distortion on rapid key repeats
+      if (nowMs - this.lastPlayedAt < 24) return;
+      this.lastPlayedAt = nowMs;
+
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      const t = ctx.currentTime;
+      const isBackspace = keyType === 'backspace';
+      const isEnter = keyType === 'enter';
+
+      // 1. Crisp switch click transient (short filtered noise burst)
+      const clickDuration = isEnter ? 0.032 : 0.018;
+      const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * clickDuration));
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const channelData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        channelData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+      }
+
+      const noiseSource = ctx.createBufferSource();
+      noiseSource.buffer = noiseBuffer;
+
+      const bandpass = ctx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.setValueAtTime(
+        isBackspace ? 1650 : isEnter ? 2450 : 2150 + (Math.random() * 280 - 140),
+        t
+      );
+      bandpass.Q.setValueAtTime(2.6, t);
+
+      const clickGain = ctx.createGain();
+      const peakClick = isEnter ? 0.14 : isBackspace ? 0.09 : 0.11;
+      clickGain.gain.setValueAtTime(0.0001, t);
+      clickGain.gain.linearRampToValueAtTime(peakClick, t + 0.002);
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, t + clickDuration);
+
+      noiseSource.connect(bandpass);
+      bandpass.connect(clickGain);
+      clickGain.connect(ctx.destination);
+      noiseSource.start(t);
+      noiseSource.stop(t + clickDuration + 0.005);
+
+      // 2. Subtle mechanical low-end thock (pitch-dropping sine/triangle)
+      const thockDuration = isEnter ? 0.065 : isBackspace ? 0.048 : 0.038;
+      const osc = ctx.createOscillator();
+      osc.type = isEnter ? 'triangle' : 'sine';
+      const startFreq = isBackspace ? 135 : isEnter ? 195 : 165 + (Math.random() * 22 - 11);
+      const endFreq = isBackspace ? 58 : isEnter ? 74 : 66;
+
+      osc.frequency.setValueAtTime(startFreq, t);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, t + thockDuration);
+
+      const thockGain = ctx.createGain();
+      const peakThock = isEnter ? 0.13 : isBackspace ? 0.08 : 0.095;
+      thockGain.gain.setValueAtTime(0.0001, t);
+      thockGain.gain.linearRampToValueAtTime(peakThock, t + 0.003);
+      thockGain.gain.exponentialRampToValueAtTime(0.0001, t + thockDuration);
+
+      osc.connect(thockGain);
+      thockGain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + thockDuration + 0.008);
+    } catch {
+      // Ignore Web Audio restrictions cleanly
     }
-    button {
-      background: #1a2234;
-      color: #f8fafc;
-      border: 1px solid #2c3852;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
+  }
+}
+
+const gamerKeyAudio = new GamerKeystrokeAudioEngine();
+
+function classifyKeystrokeEvent(e) {
+  if (!e || e.metaKey || e.ctrlKey || e.altKey) return null;
+  const target = e.target;
+  if (!target) return null;
+  const tag = String(target.tagName || '').toUpperCase();
+  const isEditableInput =
+    tag === 'TEXTAREA' ||
+    (tag === 'INPUT' &&
+      !['checkbox', 'radio', 'range', 'color', 'file', 'button', 'submit'].includes(
+        String(target.type || '').toLowerCase()
+      )) ||
+    Boolean(target.isContentEditable);
+
+  if (!isEditableInput) return null;
+
+  if (e.key === 'Backspace' || e.key === 'Delete') return 'backspace';
+  if (e.key === 'Enter') return 'enter';
+  if (typeof e.key === 'string' && e.key.length === 1) return 'char';
+  return null;
+}
+
+function buildIdeas({ nichoLabel, duration, formatId, mode = 'ideas' }) {
+  const dur = clampDuration60To180(duration);
+
+  if (mode === 'errores') {
+    return [
+      {
+        id: `err-${Date.now()}-1`,
+        badge: 'ERROR CRÍTICO',
+        title: `Confiar a ciegas en ${nichoLabel}`,
+        hook: 'Asumir que todo está bien medido o acomodado sin revisar el punto ciego.',
+        angle: 'Detecta el fallo antes de avanzar y evita retrabajo pesado.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `err-${Date.now()}-2`,
+        badge: 'MITO COMÚN',
+        title: `El "atajo" que sale más caro en ${nichoLabel}`,
+        hook: 'Creer que lo rápido o barato siempre resuelve el problema de raíz.',
+        angle: 'Contrasta el mito popular con lo que pasa en la práctica real.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `err-${Date.now()}-3`,
+        badge: 'FALLA SILENCIOSA',
+        title: 'No dejar registro claro desde el inicio',
+        hook: 'Dejar medidas, acuerdos o pasos en la memoria y luego discutir detalles.',
+        angle: 'Ordena el proceso en minutos para evitar malentendidos.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+    ];
+  }
+
+  if (mode === 'serie') {
+    return [
+      {
+        id: `ser-${Date.now()}-1`,
+        badge: 'SERIE · PARTE 1/3',
+        title: `Parte 1: Diagnóstico en ${nichoLabel}`,
+        hook: 'Parte 1: lo primero que debes revisar antes de mover un solo dedo.',
+        angle: 'Abre la miniserie fijando el panorama y preparando la Parte 2.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `ser-${Date.now()}-2`,
+        badge: 'SERIE · PARTE 2/3',
+        title: 'Parte 2: Ejecución y trampa oculta',
+        hook: 'Parte 2: aquí es donde la mayoría pierde tiempo o comete el tropiezo.',
+        angle: 'Profundiza en el paso intermedio con ejemplos claros y ritmo ágil.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `ser-${Date.now()}-3`,
+        badge: 'SERIE · PARTE 3/3',
+        title: 'Parte 3: Cierre y verificación',
+        hook: 'Parte 3: cómo cerrar bien y confirmar que quedó sólido.',
+        angle: 'Concluye la serie con checklist práctico y remate directo.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+    ];
+  }
+
+  const catalog = {
+    'Topografía y Terrenos': [
+      {
+        id: `id-${Date.now()}-1`,
+        badge: 'IDEA #1',
+        title: 'Medir el Terreno a Pasos',
+        hook: '¿Crees que ya calculaste el lote porque diste pasos largos?',
+        angle: 'Diferencia entre calcular a ojo y medir con referencia real y linderos claros.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `id-${Date.now()}-2`,
+        badge: 'IDEA #2',
+        title: 'Linderos y Colindancias Claras',
+        hook: 'Un lindero sin acuerdo claro se vuelve tema de discusión cada fin de semana.',
+        angle: 'Cómo ubicar referencias y evitar confusiones desde el principio.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `id-${Date.now()}-3`,
+        badge: 'IDEA #3',
+        title: 'Desnivel y Escurrimiento de Agua',
+        hook: 'En seco parece parejo... hasta que llega la lluvia y marca la pendiente.',
+        angle: 'Observa cómo corre el agua antes de planear obra o nivelación.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+    ],
+    'Hogar y Mascotas': [
+      {
+        id: `id-${Date.now()}-1`,
+        badge: 'IDEA #1',
+        title: 'Espacio y Sombra en el Patio',
+        hook: 'Lo que hoy se ve pequeño en el patio en un par de meses cambia todo el espacio.',
+        angle: 'Planea distancias, luz y circulación antes de acomodar.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `id-${Date.now()}-2`,
+        badge: 'IDEA #2',
+        title: 'Rutina Limpia para Mascotas',
+        hook: 'Un ajuste simple en zona de agua y descanso mejora el día completo.',
+        angle: 'Orden práctico, higiene y comodidad sin complicaciones.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `id-${Date.now()}-3`,
+        badge: 'IDEA #3',
+        title: 'Riego y Luz Sin Excesos',
+        hook: 'Más agua o más sol no siempre significa mejor resultado.',
+        angle: 'Señales claras para ajustar rutina según temporada.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+    ],
+    'Negocios Locales': [
+      {
+        id: `id-${Date.now()}-1`,
+        badge: 'IDEA #1',
+        title: 'Respuesta Rápida Que Cierra',
+        hook: 'Cuando un cliente pregunta y tarda horas en recibir respuesta, se enfría.',
+        angle: 'Claridad, rango transparente y paso siguiente sencillo.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `id-${Date.now()}-2`,
+        badge: 'IDEA #2',
+        title: 'Oferta Fácil de Entender',
+        hook: 'Si el cliente tiene que descifrar qué incluye, duda antes de comprar.',
+        angle: 'Presenta el beneficio principal en una frase directa.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `id-${Date.now()}-3`,
+        badge: 'IDEA #3',
+        title: 'Detalle Que Hace Que Regresen',
+        hook: 'La primera venta te da visibilidad; el seguimiento te da clientes fieles.',
+        angle: 'Pequeño gesto post-compra que deja buena impresión.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+    ],
+  };
+
+  return (
+    catalog[nichoLabel] || [
+      {
+        id: `id-${Date.now()}-1`,
+        badge: 'IDEA #1',
+        title: `${nichoLabel} Sin Rodeo`,
+        hook: `El punto clave de ${nichoLabel} que conviene revisar antes de empezar.`,
+        angle: `Desarrollo claro en ${dur}s adaptado a ${formatId}.`,
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `id-${Date.now()}-2`,
+        badge: 'IDEA #2',
+        title: 'Ajuste de Alto Impacto',
+        hook: `Un cambio sencillo en ${nichoLabel} que mejora el resultado final.`,
+        angle: 'Enfoque directo con ejemplo práctico y cierre memorable.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+      {
+        id: `id-${Date.now()}-3`,
+        badge: 'IDEA #3',
+        title: 'Lo Que Nadie Te Explica',
+        hook: `La parte que casi siempre se pasa por alto en ${nichoLabel}.`,
+        angle: 'Contraste rápido y recomendación accionable.',
+        nicho: nichoLabel,
+        format: formatId,
+        duration: dur,
+      },
+    ]
+  );
+}
+
+function buildHookVariants(topic, nicho) {
+  const clean = (topic || 'este tema').trim();
+  return [
+    `¿En serio sigues avanzando en *${clean}* sin revisar este detalle primero?`,
+    `La mayoría falla en *${clean}* por un error que se nota demasiado tarde.`,
+    `Si vas a trabajar *${clean}* en *${nicho}*, mira esto antes de empezar.`,
+  ];
+}
+
+function buildScenes({ topic, nicho, format, duration, hook, ctaText }) {
+  const dur = clampDuration60To180(duration);
+  const cleanTopic = (topic || 'El detalle clave del clip').trim();
+  const opening =
+    hook || `Si vas a abordar *${cleanTopic}*, hay un punto que cambia todo desde el inicio.`;
+  const closing = ctaText || CTA_OPTIONS[0].line;
+  const count = dur >= 120 ? 5 : dur >= 90 ? 4 : 3;
+
+  const fullList = [
+    {
+      id: `sc-${Date.now()}-1`,
+      narration: `${opening} Al principio parece simple, pero ahí empieza el *verdadero reto*.`,
+      visual: `Gancho en ${format} con énfasis en palabras clave y ritmo directo.`,
+    },
+    {
+      id: `sc-${Date.now()}-2`,
+      narration: `En *${nicho}*, apresurarse o ignorar las señales previas suele costar *tiempo y dinero*.`,
+      visual: 'Plano medio con indicadores visuales claros y acento neón.',
+    },
+    {
+      id: `sc-${Date.now()}-3`,
+      narration: 'Revisa con *calma*, haz la prueba con *criterio* y mantén el enfoque en lo esencial.',
+      visual: 'Transición limpia hacia el paso práctico y demostración breve.',
+    },
+    {
+      id: `sc-${Date.now()}-4`,
+      narration: 'Un buen *remate* ordena las ideas y deja claro qué conviene hacer después.',
+      visual: 'Resumen visual en puntos cortos de lectura ágil.',
+    },
+    {
+      id: `sc-${Date.now()}-5`,
+      narration: closing,
+      visual: 'Cierre de marca KukClips con llamada a la acción visible.',
+    },
+  ];
+
+  const chosen =
+    count === 3
+      ? [fullList[0], fullList[2], fullList[4]]
+      : count === 4
+      ? [fullList[0], fullList[1], fullList[2], fullList[4]]
+      : fullList;
+
+  return chosen.map((item, index) => ({
+    ...item,
+    id: `sc-${Date.now()}-${index + 1}`,
+  }));
+}
+
+function renderAsteriskHighlights(text) {
+  if (!text) return null;
+  const pieces = String(text).split(/(\*[^*]+\*)/g);
+  return pieces.map((piece, idx) => {
+    if (piece.startsWith('*') && piece.endsWith('*') && piece.length > 2) {
+      return (
+        <span
+          key={idx}
+          className="px-1.5 py-0.5 mx-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] font-semibold border border-[#00F5D4]/30"
+        >
+          {piece.slice(1, -1)}
+        </span>
+      );
     }
-    button.active, button.primary {
-      background: #00f5d4;
-      color: #090b10;
-      border-color: #00f5d4;
+    return <React.Fragment key={idx}>{piece}</React.Fragment>;
+  });
+}
+
+function renderChatRichText(text) {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={i} className="text-[#00F5D4] font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
     }
-    .purple { background: #9b5de5; border-color: #9b5de5; color: #fff; }
-    .bar-bg {
-      width: 100%;
-      height: 8px;
-      background: #090b10;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 8px;
-      border: 1px solid #1e2638;
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <span key={i} className="text-[#9B5DE5] font-medium">
+          {part.slice(1, -1)}
+        </span>
+      );
     }
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #00f5d4, #9b5de5);
-      transition: width 0.2s ease;
-    }
-    .nav {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: #090b10;
-      border-top: 1px solid #1e2638;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      padding: 8px;
-    }
-    .out {
-      white-space: pre-line;
-      background: #090b10;
-      border: 1px solid #1e2638;
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="card row" style="justify-content: space-between;">
-      <div>
-        <div style="font-weight: 900; font-size: 15px;">KUKCLIPS <span style="color:#00f5d4;">PRO</span></div>
-        <div id="statusLine" style="font-size: 11px; color: #94a3b8;">Resumen de películas · 9:16 · 110s</div>
-      </div>
-      <div class="row">
-        <button id="btnSound" type="button" class="active">TECLAS ON</button>
-        <button id="btnGoSettings" type="button">CLAVES</button>
-      </div>
-    </div>
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
 
-    <div id="tab-ideas">
-      <div class="card">
-        <div class="grid2" style="margin-bottom: 10px;">
-          <div>
-            <label>Nicho</label>
-            <select id="nichoSelect">
-              <option value="Resumen de películas">Resumen de películas</option>
-              <option value="General">General</option>
-            </select>
-          </div>
-          <div>
-            <label>Formato</label>
-            <div class="row">
-              <button type="button" class="fmtBtn active" data-fmt="9:16" style="flex:1;">9:16</button>
-              <button type="button" class="fmtBtn" data-fmt="16:9" style="flex:1;">16:9</button>
-            </div>
-          </div>
-        </div>
+/**
+ * Error Boundary so runtime errors never leave a blank white screen
+ */
+class ConsoleErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
 
-        <div style="margin-bottom: 10px;">
-          <label>Película o historia</label>
-          <input id="movieInput" type="text" value="Joker" placeholder="Escribe el título..." />
-        </div>
-
-        <div class="grid2" style="margin-bottom: 10px;">
-          <div>
-            <label>¿Cuántos capítulos?</label>
-            <input id="chaptersInput" type="number" min="1" max="30" value="3" />
-          </div>
-          <div>
-            <label>Duración (segundos)</label>
-            <input id="durationInput" type="number" min="1" max="7200" value="110" />
-          </div>
-        </div>
-
-        <button id="btnGenerate" type="button" class="primary" style="width: 100%; padding: 12px;">
-          GENERAR CAPÍTULOS Y AVANCE
-        </button>
-
-        <div id="progressText" style="font-size: 11px; color: #00f5d4; margin-top: 8px;">Listo (0%)</div>
-        <div class="bar-bg"><div id="progressBar" class="bar-fill"></div></div>
-      </div>
-
-      <div id="chaptersList"></div>
-    </div>
-
-    <div id="tab-guion" style="display:none;">
-      <div class="card">
-        <label>Guion del capítulo seleccionado</label>
-        <textarea id="scriptBox" rows="8"></textarea>
-        <div class="row" style="margin-top: 10px;">
-          <button id="btnSaveClip" type="button" class="primary" style="flex:1;">GUARDAR EN MIS CLIPS</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="tab-videos" style="display:none;">
-      <div id="savedList" class="card">No hay clips guardados todavía.</div>
-    </div>
-
-    <div id="tab-ajustes" style="display:none;">
-      <div class="card">
-        <div style="margin-bottom: 10px;">
-          <label>GitHub Token</label>
-          <input id="ghInput" type="password" placeholder="ghp_... o github_pat_..." />
-        </div>
-        <div style="margin-bottom: 10px;">
-          <label>Repositorio</label>
-          <input id="repoInput" type="text" value="oscmen2026-cpu/prueba" />
-        </div>
-        <div style="margin-bottom: 12px;">
-          <label>Gemini API Key</label>
-          <input id="gemInput" type="password" placeholder="AIza..." />
-        </div>
-        <button id="btnSaveKeys" type="button" class="primary" style="width: 100%;">GUARDAR CLAVES</button>
-      </div>
-    </div>
-  </div>
-
-  <nav class="nav">
-    <button type="button" class="navBtn active" data-tab="ideas">Capítulos</button>
-    <button type="button" class="navBtn" data-tab="guion">Guion</button>
-    <button type="button" class="navBtn" data-tab="videos">Mis Clips</button>
-    <button type="button" class="navBtn" data-tab="ajustes">Ajustes</button>
-  </nav>
-
-  <script>
-    const state = {
-      nicho: 'Resumen de películas',
-      fmt: '9:16',
-      movie: 'Joker',
-      chapters: 3,
-      duration: 110,
-      sound: true,
-      saved: []
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'Error inesperado en la consola.',
     };
+  }
 
-    let audioCtx = null;
-    function clickSound() {
-      if (!state.sound) return;
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.frequency.value = 480;
-        gain.gain.value = 0.025;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.03);
-      } catch (e) {}
+  handleRecover = () => {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
     }
+    this.setState({ hasError: false, errorMessage: '' });
+  };
 
-    function updateStatus() {
-      document.getElementById('statusLine').textContent =
-        `${state.nicho} · ${state.fmt} · ${state.duration}s · ${state.chapters} caps`;
-    }
-
-    function showTab(tabName) {
-      ['ideas', 'guion', 'videos', 'ajustes'].forEach((t) => {
-        document.getElementById('tab-' + t).style.display = (t === tabName) ? 'block' : 'none';
-      });
-      document.querySelectorAll('.navBtn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.tab === tabName);
-      });
-    }
-
-    function renderChapters() {
-      const container = document.getElementById('chaptersList');
-      container.innerHTML = '';
-      for (let i = 1; i <= state.chapters; i++) {
-        const isLast = i === state.chapters;
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = `
-          <div style="font-size:11px; color:#9b5de5; font-weight:700;">PARTE ${i} DE ${state.chapters} · ${state.fmt} · ${state.duration}s</div>
-          <div style="font-weight:800; font-size:15px; margin:4px 0;">${state.movie} — Capítulo ${i}</div>
-          <div style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">
-            ${isLast
-              ? `Cierre cronológico de ${state.movie} y pregunta final para comentarios.`
-              : `Gancho inicial, resumen rápido y cierre con gancho para la parte ${i + 1}.`}
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#090B10] text-slate-100 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-[#121622] border border-[#9B5DE5]/50 rounded-2xl p-5 space-y-4">
+            <div className="flex items-center gap-2 text-[#00F5D4] font-mono text-xs font-bold">
+              <AlertTriangle className="w-4 h-4 text-[#9B5DE5]" />
+              <span>RECUPERACIÓN DE CONSOLA KUKCLIPS</span>
+            </div>
+            <p className="text-sm text-slate-300">
+              Se detectó un estado anterior inconsistente ({this.state.errorMessage}).
+              Puedes restaurar la consola al instante sin perder acceso.
+            </p>
+            <button
+              type="button"
+              onClick={this.handleRecover}
+              className="w-full py-3 px-4 rounded-xl bg-[#00F5D4] text-[#090B10] font-black text-xs uppercase tracking-wider cursor-pointer"
+            >
+              Restaurar consola ahora
+            </button>
           </div>
-          <button type="button" class="purple" data-cap="${i}" style="width:100%;">ABRIR PARTE ${i} EN GUION</button>
-        `;
-        card.querySelector('button').addEventListener('click', () => {
-          clickSound();
-          document.getElementById('scriptBox').value =
-            `Esto es ${state.movie} (${state.nicho}), parte ${i} de ${state.chapters} (${state.duration}s, ${state.fmt}).\n\n` +
-            `Arranca el momento más tenso y avanza cronológicamente con los giros clave.\n\n` +
-            (isLast
-              ? `Así termina esta parte de ${state.movie}. ¿Qué te pareció? Comenta abajo.`
-              : `¿Cómo va a resolverse esto? Lo vemos en la parte ${i + 1}.`);
-          showTab('guion');
-        });
-        container.appendChild(card);
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+/**
+ * Animated rotating neon border frame with live percentage (0% - 100%)
+ */
+function RotatingNeonFrame({ active, progress = 0, phaseLabel = '', children }) {
+  const safePct = Math.min(100, Math.max(0, Math.round(progress)));
+
+  return (
+    <div className="relative rounded-2xl">
+      {active && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-[2px] rounded-2xl overflow-hidden z-0"
+        >
+          <div
+            className="w-[220%] h-[220%] -top-[60%] -left-[60%] absolute animate-spin"
+            style={{
+              animationDuration: '2.1s',
+              background:
+                'conic-gradient(from 0deg, transparent 0deg, #00F5D4 70deg, #9B5DE5 155deg, transparent 230deg, #00F5D4 315deg, transparent 360deg)',
+            }}
+          />
+          <div className="absolute inset-[2px] rounded-[14px] bg-[#121622]" />
+        </div>
+      )}
+
+      <div className="relative z-10">
+        {active && (
+          <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-[#090B10]/95 border border-[#00F5D4]/45 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Loader2 className="w-4 h-4 text-[#00F5D4] animate-spin shrink-0" />
+              <span className="font-mono text-[11px] text-slate-200 truncate">
+                {phaseLabel || 'PROCESANDO...'}
+              </span>
+            </div>
+            <span className="font-mono text-xs font-black text-[#00F5D4] shrink-0">
+              {safePct}%
+            </span>
+          </div>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function KukClipsInnerApp() {
+  const stored = safeReadStorage();
+
+  const [activeTab, setActiveTab] = useState(
+    ['chat', 'ideas', 'guion', 'videos', 'ajustes'].includes(stored?.activeTab)
+      ? stored.activeTab
+      : 'ideas'
+  );
+
+  // Credentials & Settings
+  const [keySoundEnabled, setKeySoundEnabled] = useState(
+    typeof stored?.keySoundEnabled === 'boolean' ? stored.keySoundEnabled : true
+  );
+  const [geminiApiKey, setGeminiApiKey] = useState(
+    typeof stored?.geminiApiKey === 'string' ? stored.geminiApiKey : ''
+  );
+  const [githubToken, setGithubToken] = useState(
+    typeof stored?.githubToken === 'string' ? stored.githubToken : ''
+  );
+  const [githubRepo, setGithubRepo] = useState(
+    typeof stored?.githubRepo === 'string' && stored.githubRepo.trim()
+      ? stored.githubRepo
+      : 'oscmen2026-cpu/prueba'
+  );
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
+  const [showGithubToken, setShowGithubToken] = useState(false);
+  const [settingsBanner, setSettingsBanner] = useState('');
+
+  // Multi-platform pages (TikTok, Facebook, YouTube)
+  const [pages, setPages] = useState(
+    Array.isArray(stored?.pages) && stored.pages.length > 0
+      ? stored.pages
+      : INITIAL_PAGES
+  );
+  const [newPageNetwork, setNewPageNetwork] = useState('Facebook');
+  const [newPageName, setNewPageName] = useState('');
+  const [newPageHandle, setNewPageHandle] = useState('');
+
+  // Ideas & Niche state
+  const [selectedNichoId, setSelectedNichoId] = useState(
+    stored?.selectedNichoId || 'topografia'
+  );
+  const [customNichoText, setCustomNichoText] = useState(
+    typeof stored?.customNichoText === 'string' ? stored.customNichoText : ''
+  );
+  const [selectedFormat, setSelectedFormat] = useState(
+    ['9:16', '16:9', '1:1'].includes(stored?.selectedFormat)
+      ? stored.selectedFormat
+      : '9:16'
+  );
+  const [ideaMode, setIdeaMode] = useState(
+    ['ideas', 'errores', 'serie'].includes(stored?.ideaMode)
+      ? stored.ideaMode
+      : 'ideas'
+  );
+  const [customTopic, setCustomTopic] = useState('');
+
+  const initialNichoLabel =
+    stored?.selectedNichoId === 'custom'
+      ? stored?.customNichoText || 'Nicho Personalizado'
+      : DEFAULT_NICHOS.find((n) => n.id === stored?.selectedNichoId)?.label ||
+        'Topografía y Terrenos';
+
+  const initialDur = clampDuration60To180(stored?.duration ?? 60);
+
+  const [ideas, setIdeas] = useState(() =>
+    Array.isArray(stored?.ideas) && stored.ideas.length > 0
+      ? stored.ideas
+      : buildIdeas({
+          nichoLabel: initialNichoLabel,
+          duration: initialDur,
+          formatId: ['9:16', '16:9', '1:1'].includes(stored?.selectedFormat)
+            ? stored.selectedFormat
+            : '9:16',
+          mode: ['ideas', 'errores', 'serie'].includes(stored?.ideaMode)
+            ? stored.ideaMode
+            : 'ideas',
+        })
+  );
+
+  // Rotating frame progress state
+  const [workState, setWorkState] = useState({
+    active: false,
+    scope: null, // 'ideas' | 'guion' | 'fabricar'
+    progress: 0,
+    phase: '',
+  });
+
+  // Script Editor state (minimum duration 60s up to 180s)
+  const [videoName, setVideoName] = useState(
+    typeof stored?.videoName === 'string' && stored.videoName.trim()
+      ? stored.videoName
+      : 'ClipKuk'
+  );
+  const [scriptTopic, setScriptTopic] = useState(
+    typeof stored?.scriptTopic === 'string' && stored.scriptTopic.trim()
+      ? stored.scriptTopic
+      : 'Medir el Terreno a Pasos y Evitar Errores de Lindero'
+  );
+  const [duration, setDuration] = useState(initialDur);
+  const [voice, setVoice] = useState(stored?.voice || 'es-MX-JorgeNeural');
+  const [speed, setSpeed] = useState(stored?.speed || '-5%');
+  const [selectedCtaId, setSelectedCtaId] = useState(
+    stored?.selectedCtaId || 'comentar'
+  );
+  const [hookVariants, setHookVariants] = useState(() =>
+    buildHookVariants(
+      stored?.scriptTopic || 'Medir el Terreno a Pasos',
+      initialNichoLabel
+    )
+  );
+  const [scenes, setScenes] = useState(() =>
+    Array.isArray(stored?.scenes) && stored.scenes.length > 0
+      ? stored.scenes
+      : buildScenes({
+          topic: 'Medir el Terreno a Pasos y Evitar Errores de Lindero',
+          nicho: initialNichoLabel,
+          format: '9:16',
+          duration: 60,
+          ctaText: CTA_OPTIONS[0].line,
+        })
+  );
+
+  // Templates & Drafts
+  const [templates, setTemplates] = useState(
+    Array.isArray(stored?.templates) && stored.templates.length > 0
+      ? stored.templates
+      : INITIAL_TEMPLATES
+  );
+  const [newTemplateName, setNewTemplateName] = useState('');
+  const [drafts, setDrafts] = useState(
+    Array.isArray(stored?.drafts) ? stored.drafts : []
+  );
+  const [fabricateNote, setFabricateNote] = useState('');
+
+  // Chat state
+  const [messages, setMessages] = useState(
+    Array.isArray(stored?.messages) && stored.messages.length > 0
+      ? stored.messages
+      : INITIAL_MESSAGES
+  );
+  const [chatInput, setChatInput] = useState('');
+  const [isSendingChat, setIsSendingChat] = useState(false);
+  const chatEndRef = useRef(null);
+
+  // Mis Videos state
+  const [videos, setVideos] = useState(
+    Array.isArray(stored?.videos) && stored.videos.length > 0
+      ? stored.videos
+      : INITIAL_VIDEOS
+  );
+  const [expandedVideoId, setExpandedVideoId] = useState(() => {
+    if (Array.isArray(stored?.videos) && stored.videos.length > 0) {
+      return stored.videos[0].id;
+    }
+    return INITIAL_VIDEOS[0].id;
+  });
+  const [safeZoneNetwork, setSafeZoneNetwork] = useState('TikTok');
+  const [copiedId, setCopiedId] = useState(null);
+  const [toast, setToast] = useState('');
+
+  const workIntervalRef = useRef(null);
+  const toastTimerRef = useRef(null);
+
+  const activeNichoLabel =
+    selectedNichoId === 'custom'
+      ? customNichoText.trim() || 'Nicho Personalizado'
+      : DEFAULT_NICHOS.find((n) => n.id === selectedNichoId)?.label ||
+        'Topografía y Terrenos';
+
+  const activeCta =
+    CTA_OPTIONS.find((c) => c.id === selectedCtaId) || CTA_OPTIONS[0];
+
+  const hasGeminiKey = Boolean(geminiApiKey && geminiApiKey.trim().length > 10);
+  const hasGithubConfig = Boolean(
+    githubToken &&
+      githubToken.trim().length > 8 &&
+      githubRepo.trim().includes('/')
+  );
+
+  function showToast(msg) {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast('');
+    }, 2500);
+  }
+
+  function toggleKeySound(nextVal) {
+    const resolved =
+      typeof nextVal === 'boolean' ? nextVal : !keySoundEnabled;
+    setKeySoundEnabled(resolved);
+    if (resolved) {
+      gamerKeyAudio.play('enter');
+      showToast('Sonido de teclas gamer activado');
+    } else {
+      showToast('Sonido de teclas gamer deshabilitado');
+    }
+  }
+
+  // Trigger tactile gamer keystroke sound on typing inside inputs/textareas
+  useEffect(() => {
+    if (!keySoundEnabled) return undefined;
+
+    function handleKeyDown(e) {
+      const kind = classifyKeystrokeEvent(e);
+      if (kind) {
+        gamerKeyAudio.play(kind);
       }
     }
 
-    document.getElementById('btnGenerate').addEventListener('click', () => {
-      clickSound();
-      state.nicho = document.getElementById('nichoSelect').value;
-      state.movie = document.getElementById('movieInput').value.trim() || 'Historia';
-      state.chapters = Math.max(1, Math.min(30, parseInt(document.getElementById('chaptersInput').value, 10) || 3));
-      state.duration = Math.max(1, Math.min(7200, parseInt(document.getElementById('durationInput').value, 10) || 110));
-      updateStatus();
+    function handleBeforeInput(e) {
+      const target = e?.target;
+      if (!target) return;
+      const tag = String(target.tagName || '').toUpperCase();
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !target.isContentEditable) {
+        return;
+      }
+      if (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward') {
+        gamerKeyAudio.play('backspace');
+      } else if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
+        gamerKeyAudio.play('enter');
+      } else if (e.inputType && e.inputType.startsWith('insert')) {
+        gamerKeyAudio.play('char');
+      }
+    }
 
-      let pct = 0;
-      const bar = document.getElementById('progressBar');
-      const txt = document.getElementById('progressText');
-      const timer = setInterval(() => {
-        pct += 25;
-        bar.style.width = pct + '%';
-        txt.textContent = `Generando capítulos... (${pct}%)`;
-        if (pct >= 100) {
-          clearInterval(timer);
-          txt.textContent = `Completado (100%) — ${state.chapters} capítulos listos`;
-          renderChapters();
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    window.addEventListener('beforeinput', handleBeforeInput, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, { capture: true });
+      window.removeEventListener('beforeinput', handleBeforeInput, { capture: true });
+    };
+  }, [keySoundEnabled]);
+
+  // Persist to localStorage safely
+  useEffect(() => {
+    safeWriteStorage({
+      activeTab,
+      keySoundEnabled,
+      geminiApiKey,
+      githubToken,
+      githubRepo,
+      pages,
+      selectedNichoId,
+      customNichoText,
+      selectedFormat,
+      ideaMode,
+      ideas,
+      videoName,
+      scriptTopic,
+      duration,
+      voice,
+      speed,
+      selectedCtaId,
+      scenes,
+      templates,
+      drafts,
+      messages,
+      videos,
+    });
+  }, [
+    activeTab,
+    keySoundEnabled,
+    geminiApiKey,
+    githubToken,
+    githubRepo,
+    pages,
+    selectedNichoId,
+    customNichoText,
+    selectedFormat,
+    ideaMode,
+    ideas,
+    videoName,
+    scriptTopic,
+    duration,
+    voice,
+    speed,
+    selectedCtaId,
+    scenes,
+    templates,
+    drafts,
+    messages,
+    videos,
+  ]);
+
+  useEffect(() => {
+    if (activeTab === 'chat') {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, activeTab]);
+
+  useEffect(() => {
+    return () => {
+      if (workIntervalRef.current) window.clearInterval(workIntervalRef.current);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  function startAnimatedProgress({ scope, steps, onComplete }) {
+    if (workIntervalRef.current) window.clearInterval(workIntervalRef.current);
+
+    let pct = 8;
+    const totalSteps = steps.length || 1;
+    setWorkState({
+      active: true,
+      scope,
+      progress: pct,
+      phase: steps[0],
+    });
+
+    workIntervalRef.current = window.setInterval(() => {
+      pct = Math.min(100, pct + 15);
+      const idx = Math.min(
+        totalSteps - 1,
+        Math.floor(((pct - 1) / 100) * totalSteps)
+      );
+      setWorkState({
+        active: true,
+        scope,
+        progress: pct,
+        phase: steps[idx],
+      });
+
+      if (pct >= 100) {
+        window.clearInterval(workIntervalRef.current);
+        workIntervalRef.current = null;
+        window.setTimeout(() => {
+          setWorkState({
+            active: false,
+            scope: null,
+            progress: 0,
+            phase: '',
+          });
+          if (typeof onComplete === 'function') onComplete();
+        }, 220);
+      }
+    }, 220);
+  }
+
+  async function requestGemini(promptText) {
+    if (!hasGeminiKey) return null;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+      geminiApiKey.trim()
+    )}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: promptText }] }],
+      }),
+    });
+    if (!res.ok) throw new Error(`Gemini status ${res.status}`);
+    const data = await res.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+  }
+
+  function handleGenerateIdeas(modeOverride) {
+    const mode = modeOverride || ideaMode;
+    setIdeaMode(mode);
+    const safeDur = clampDuration60To180(duration);
+
+    startAnimatedProgress({
+      scope: 'ideas',
+      steps: [
+        `CARGANDO NICHO: ${activeNichoLabel.toUpperCase()}`,
+        `PREPARANDO ${mode.toUpperCase()} (${safeDur}s · ${selectedFormat})`,
+        'CONSTRUYENDO TARJETAS...',
+      ],
+      onComplete: async () => {
+        try {
+          if (hasGeminiKey) {
+            const prompt = `Genera exactamente 3 ideas para video corto (formato ${selectedFormat}, duración ${safeDur}s, modo ${mode}) sobre "${activeNichoLabel}".
+Responde ÚNICAMENTE con un JSON válido:
+[{"badge":"IDEA #1","title":"Titulo","hook":"Gancho","angle":"Enfoque"}]`;
+            const raw = await requestGemini(prompt);
+            const match = raw?.match(/\[[\s\S]*\]/);
+            if (match) {
+              const parsed = JSON.parse(match[0]);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                setIdeas(
+                  parsed.slice(0, 3).map((item, idx) => ({
+                    id: `ai-${Date.now()}-${idx}`,
+                    badge: item.badge || `IDEA #${idx + 1}`,
+                    title: item.title || `Idea ${idx + 1}`,
+                    hook: item.hook || 'Gancho directo para los primeros segundos.',
+                    angle: item.angle || 'Desarrollo claro con cierre práctico.',
+                    nicho: activeNichoLabel,
+                    format: selectedFormat,
+                    duration: safeDur,
+                  }))
+                );
+                showToast('3 ideas generadas con Gemini');
+                return;
+              }
+            }
+          }
+        } catch {
+          // Fallback to local simulation seamlessly
         }
-      }, 140);
+
+        setIdeas(
+          buildIdeas({
+            nichoLabel: activeNichoLabel,
+            duration: safeDur,
+            formatId: selectedFormat,
+            mode,
+          })
+        );
+        showToast('3 ideas listas en modo consola');
+      },
+    });
+  }
+
+  function openInScriptEditor({ title, topic, hook, dur, fmt }) {
+    const nextDur = clampDuration60To180(dur ?? duration);
+    const nextFmt = fmt || selectedFormat;
+    const slug = toPascalSlug(title || topic || 'ClipKuk');
+    const cleanTopic = topic || title || 'Tema de clip';
+
+    startAnimatedProgress({
+      scope: 'guion',
+      steps: [
+        `CREANDO GUION: ${slug.toUpperCase()}`,
+        `AJUSTANDO DURACIÓN A ${nextDur}s (${nextFmt})`,
+        'ARMANDO ESCENAS Y GANCHOS...',
+      ],
+      onComplete: () => {
+        setVideoName(slug);
+        setScriptTopic(cleanTopic);
+        setDuration(nextDur);
+        setSelectedFormat(nextFmt);
+        setHookVariants(buildHookVariants(cleanTopic, activeNichoLabel));
+        setScenes(
+          buildScenes({
+            topic: cleanTopic,
+            nicho: activeNichoLabel,
+            format: nextFmt,
+            duration: nextDur,
+            hook,
+            ctaText: activeCta.line,
+          })
+        );
+        setFabricateNote('');
+        setActiveTab('guion');
+        showToast(`Guion listo: ${slug}`);
+      },
+    });
+  }
+
+  function handleApplyHook(hookLine) {
+    setScenes((prev) => {
+      if (!prev.length) return prev;
+      return [
+        {
+          ...prev[0],
+          narration: `${hookLine} *Ritmo directo* desde el primer segundo.`,
+        },
+        ...prev.slice(1),
+      ];
+    });
+    showToast('Gancho aplicado a Escena 1');
+  }
+
+  function handleSelectCta(ctaObj) {
+    setSelectedCtaId(ctaObj.id);
+    setScenes((prev) => {
+      if (!prev.length) return prev;
+      const last = prev.length - 1;
+      return prev.map((sc, i) => (i === last ? { ...sc, narration: ctaObj.line } : sc));
+    });
+    showToast(`CTA aplicado: ${ctaObj.label}`);
+  }
+
+  function handleAddScene() {
+    const num = scenes.length + 1;
+    setScenes((prev) => [
+      ...prev,
+      {
+        id: `sc-${Date.now()}-${num}`,
+        narration: `Escena ${num}: escribe aquí tu *idea clave* o remate.`,
+        visual: 'Plano dinámico con texto resaltado.',
+      },
+    ]);
+  }
+
+  function handleUpdateScene(id, field, val) {
+    setScenes((prev) =>
+      prev.map((sc) => (sc.id === id ? { ...sc, [field]: val } : sc))
+    );
+  }
+
+  function handleDeleteScene(id) {
+    if (scenes.length <= 1) {
+      showToast('Mantén al menos 1 escena');
+      return;
+    }
+    setScenes((prev) => prev.filter((sc) => sc.id !== id));
+  }
+
+  function handleSaveTemplate() {
+    const label =
+      newTemplateName.trim() || `${activeNichoLabel.split(' ')[0]} ${duration}s`;
+    const tpl = {
+      id: `tpl-${Date.now()}`,
+      name: label,
+      nichoId: selectedNichoId,
+      format: selectedFormat,
+      duration: clampDuration60To180(duration),
+      voice,
+      speed,
+      ctaId: selectedCtaId,
+    };
+    setTemplates((prev) => [tpl, ...prev]);
+    setNewTemplateName('');
+    showToast(`Plantilla guardada: ${label}`);
+  }
+
+  function handleApplyTemplate(tpl) {
+    setSelectedNichoId(tpl.nichoId || 'topografia');
+    setSelectedFormat(tpl.format || '9:16');
+    setDuration(clampDuration60To180(tpl.duration));
+    setVoice(tpl.voice || 'es-MX-JorgeNeural');
+    setSpeed(tpl.speed || '-5%');
+    if (tpl.ctaId) setSelectedCtaId(tpl.ctaId);
+    showToast(`Plantilla aplicada: ${tpl.name}`);
+  }
+
+  function handleSaveDraft() {
+    const slug = toPascalSlug(videoName || scriptTopic);
+    const draft = {
+      id: `drf-${Date.now()}`,
+      title: slug,
+      topic: scriptTopic,
+      format: selectedFormat,
+      duration: clampDuration60To180(duration),
+      voice,
+      speed,
+      ctaId: selectedCtaId,
+      scenes: scenes.map((s) => ({ ...s })),
+    };
+    setDrafts((prev) => [draft, ...prev]);
+    showToast(`Borrador guardado: ${slug}`);
+  }
+
+  function handleLoadDraft(drf) {
+    setVideoName(drf.title);
+    setScriptTopic(drf.topic);
+    setSelectedFormat(drf.format || '9:16');
+    setDuration(clampDuration60To180(drf.duration));
+    setVoice(drf.voice || 'es-MX-JorgeNeural');
+    setSpeed(drf.speed || '-5%');
+    if (drf.ctaId) setSelectedCtaId(drf.ctaId);
+    if (Array.isArray(drf.scenes) && drf.scenes.length > 0) {
+      setScenes(drf.scenes);
+    }
+    showToast(`Borrador cargado: ${drf.title}`);
+  }
+
+  function handleFabricarVideo() {
+    const slug = toPascalSlug(videoName || scriptTopic);
+    const safeDur = clampDuration60To180(duration);
+    const pageIds = pages.map((p) => p.id);
+    const pageStatus = {};
+    pageIds.forEach((id) => {
+      pageStatus[id] = 'Pendiente';
     });
 
-    document.querySelectorAll('.fmtBtn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        clickSound();
-        state.fmt = btn.dataset.fmt;
-        document.querySelectorAll('.fmtBtn').forEach((b) => b.classList.toggle('active', b === btn));
-        updateStatus();
-      });
-    });
+    const created = {
+      id: `vid-${Date.now()}`,
+      title: slug,
+      topic: scriptTopic,
+      nicho: activeNichoLabel,
+      format: selectedFormat,
+      duration: safeDur,
+      voice,
+      speed,
+      status: 'Listo',
+      progress: 100,
+      createdAt: 'Ahora',
+      coverText: (videoName || scriptTopic || 'CLIP KUKCLIPS')
+        .toUpperCase()
+        .slice(0, 28),
+      coverStyle: 'neon-grid',
+      headline: `${scriptTopic} (${safeDur}s)`,
+      description: `${scriptTopic}. ${activeCta.line}`,
+      hashtags: `#kukclips #${selectedFormat.replace(':', '')} #shorts #reels #tiktok`,
+      scheduleMode: 'inmediato',
+      scheduleTime: '20:00',
+      selectedPageIds: pageIds,
+      pagePublishStatus: pageStatus,
+      notes: '',
+      scenes: scenes.map((s) => ({ ...s })),
+    };
 
-    document.getElementById('btnSound').addEventListener('click', (e) => {
-      state.sound = !state.sound;
-      e.target.textContent = state.sound ? 'TECLAS ON' : 'SILENCIO ON';
-      e.target.classList.toggle('active', state.sound);
-      if (state.sound) clickSound();
-    });
+    startAnimatedProgress({
+      scope: 'fabricar',
+      steps: [
+        `VALIDANDO GUION (${safeDur}s · ${scenes.length} ESCENAS)`,
+        `PREPARANDO VOZ (${voice} · ${speed})`,
+        hasGithubConfig
+          ? `DISPARANDO WORKFLOW EN ${githubRepo.trim()}...`
+          : 'ENSAMBLANDO PAQUETE Y PORTADA...',
+        'COMPLETADO (100%)',
+      ],
+      onComplete: async () => {
+        if (hasGithubConfig) {
+          try {
+            const [owner, repo] = githubRepo.trim().split('/');
+            await fetch(
+              `https://api.github.com/repos/${owner}/${repo}/actions/workflows/render-voz.yml/dispatches`,
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${githubToken.trim()}`,
+                  Accept: 'application/vnd.github+json',
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  ref: 'main',
+                  inputs: { video: slug, voz: voice, velocidad: speed },
+                }),
+              }
+            );
+          } catch {
+            // Keep local video entry even if network/workflow endpoint differs
+          }
+        }
 
-    document.getElementById('btnGoSettings').addEventListener('click', () => {
-      clickSound();
-      showTab('ajustes');
+        setVideos((prev) => [created, ...prev]);
+        setExpandedVideoId(created.id);
+        setFabricateNote(
+          `"${slug}" (${safeDur}s) está listo en Mis Videos con portada, textos y destinos listos.`
+        );
+        showToast(`Listo: ${slug}`);
+      },
     });
+  }
 
-    document.querySelectorAll('.navBtn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        clickSound();
-        showTab(btn.dataset.tab);
-      });
-    });
+  function handleReplicate(vid) {
+    const copySlug = toPascalSlug(`${vid.title}Remix`);
+    setVideoName(copySlug);
+    setScriptTopic(`${vid.topic} — variante replicada`);
+    setDuration(clampDuration60To180(vid.duration));
+    setVoice(vid.voice || 'es-MX-JorgeNeural');
+    setSpeed(vid.speed || '-5%');
+    setSelectedFormat(vid.format || '9:16');
+    const matched = DEFAULT_NICHOS.find((n) => n.label === vid.nicho);
+    if (matched) {
+      setSelectedNichoId(matched.id);
+    } else if (vid.nicho) {
+      setSelectedNichoId('custom');
+      setCustomNichoText(vid.nicho);
+    }
+    if (Array.isArray(vid.scenes) && vid.scenes.length > 0) {
+      setScenes(
+        vid.scenes.map((sc, i) => ({
+          id: `rep-${Date.now()}-${i}`,
+          narration: sc.narration,
+          visual: sc.visual,
+        }))
+      );
+    }
+    setFabricateNote('');
+    setActiveTab('guion');
+    showToast(`Replicado en Guion: ${copySlug}`);
+  }
 
-    document.getElementById('btnSaveClip').addEventListener('click', () => {
-      clickSound();
-      const txt = document.getElementById('scriptBox').value.trim();
-      if (!txt) return;
-      state.saved.unshift({ title: `${state.movie} (${state.fmt} · ${state.duration}s)`, text: txt });
-      document.getElementById('savedList').innerHTML = state.saved
-        .map((s) => `<div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid #1e2638;"><strong>${s.title}</strong><div class="out" style="margin-top:6px;">${s.text}</div></div>`)
-        .join('');
-      showTab('videos');
-    });
+  function updateVideo(vidId, patch) {
+    setVideos((prev) =>
+      prev.map((v) => (v.id === vidId ? { ...v, ...patch } : v))
+    );
+  }
 
-    document.getElementById('btnSaveKeys').addEventListener('click', () => {
-      clickSound();
-      try {
-        localStorage.setItem('kukclips_gh', document.getElementById('ghInput').value);
-        localStorage.setItem('kukclips_repo', document.getElementById('repoInput').value);
-        localStorage.setItem('kukclips_gem', document.getElementById('gemInput').value);
-      } catch (e) {}
-      alert('Claves guardadas en este navegador.');
+  function toggleVideoPage(vid, pageId) {
+    const current = Array.isArray(vid.selectedPageIds) ? vid.selectedPageIds : [];
+    const next = current.includes(pageId)
+      ? current.filter((x) => x !== pageId)
+      : [...current, pageId];
+    updateVideo(vid.id, { selectedPageIds: next });
+  }
+
+  function publishToPages(vid) {
+    const targets = vid.selectedPageIds || [];
+    if (!targets.length) {
+      showToast('Selecciona al menos 1 página');
+      return;
+    }
+    const nextStatus = { ...(vid.pagePublishStatus || {}) };
+    targets.forEach((pid) => {
+      nextStatus[pid] =
+        vid.scheduleMode === 'programado'
+          ? `Programado (${vid.scheduleTime || '20:00'})`
+          : 'Publicado';
     });
+    updateVideo(vid.id, { pagePublishStatus: nextStatus });
+    showToast(
+      vid.scheduleMode === 'programado'
+        ? `Programado en ${targets.length} página(s)`
+        : `Publicado en ${targets.length} página(s)`
+    );
+  }
+
+  function retryPage(vid, pageId) {
+    updateVideo(vid.id, {
+      pagePublishStatus: {
+        ...(vid.pagePublishStatus || {}),
+        [pageId]: 'Publicado',
+      },
+    });
+    showToast('Reintento exitoso');
+  }
+
+  function formatPackageText(vid) {
+    return [
+      `VIDEO: ${vid.title} (${vid.duration}s · ${vid.format} · ${vid.nicho})`,
+      `PORTADA: ${vid.coverText || vid.title}`,
+      `TÍTULO: ${vid.headline || vid.title}`,
+      `DESCRIPCIÓN: ${vid.description || vid.topic}`,
+      `HASHTAGS: ${vid.hashtags || '#kukclips'}`,
+      `NOTAS: ${vid.notes || 'Sin notas'}`,
+    ].join('\n');
+  }
+
+  function handleCopyPackage(vid) {
+    const txt = formatPackageText(vid);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => {});
+      }
+    } catch {
+      // ignore clipboard restrictions
+    }
+    setCopiedId(vid.id);
+    showToast(`Copiado: ${vid.title}`);
+    window.setTimeout(() => {
+      setCopiedId((curr) => (curr === vid.id ? null : curr));
+    }, 1700);
+  }
+
+  function handleExportJson(vid) {
+    try {
+      const jsonStr = JSON.stringify(
+        {
+          title: vid.title,
+          nicho: vid.nicho,
+          format: vid.format,
+          duration: vid.duration,
+          cover: { text: vid.coverText, style: vid.coverStyle },
+          publication: {
+            headline: vid.headline,
+            description: vid.description,
+            hashtags: vid.hashtags,
+            scheduleMode: vid.scheduleMode,
+            scheduleTime: vid.scheduleTime,
+            selectedPageIds: vid.selectedPageIds,
+          },
+          notes: vid.notes,
+          scenes: vid.scenes,
+        },
+        null,
+        2
+      );
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${vid.title}-paquete.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exportado ${vid.title}-paquete.json`);
+    } catch {
+      handleCopyPackage(vid);
+    }
+  }
+
+  function handleAddPage() {
+    if (!newPageName.trim()) {
+      showToast('Escribe el nombre de la página o canal');
+      return;
+    }
+    const createdPage = {
+      id: `pg-${Date.now()}`,
+      network: newPageNetwork,
+      name: newPageName.trim(),
+      handle: newPageHandle.trim() || '@canal',
+    };
+    setPages((prev) => [...prev, createdPage]);
+    setNewPageName('');
+    setNewPageHandle('');
+    showToast(`Agregado: ${createdPage.name}`);
+  }
+
+  async function handleSendChat(overrideText) {
+    const text = (
+      typeof overrideText === 'string' ? overrideText : chatInput
+    ).trim();
+    if (!text || isSendingChat) return;
+
+    const safeDur = clampDuration60To180(duration);
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}`, role: 'user', text, scriptCandidate: null },
+    ]);
+    if (typeof overrideText !== 'string') setChatInput('');
+    setIsSendingChat(true);
 
     try {
-      document.getElementById('ghInput').value = localStorage.getItem('kukclips_gh') || '';
-      document.getElementById('repoInput').value = localStorage.getItem('kukclips_repo') || 'oscmen2026-cpu/prueba';
-      document.getElementById('gemInput').value = localStorage.getItem('kukclips_gem') || '';
-    } catch (e) {}
+      if (hasGeminiKey) {
+        const prompt = `Eres KukClips, asistente creativo rápido para clips (${safeDur}s mínimo, formato ${selectedFormat}, nicho ${activeNichoLabel}).
+Responde en español claro y breve. Usa *asteriscos* para palabras clave.
+Prompt: ${text}`;
+        const aiReply = await requestGemini(prompt);
+        if (aiReply) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `a-${Date.now()}`,
+              role: 'assistant',
+              text: aiReply,
+              scriptCandidate: {
+                title: toPascalSlug(text),
+                topic: text,
+                format: selectedFormat,
+                duration: safeDur,
+                scenes: buildScenes({
+                  topic: text,
+                  nicho: activeNichoLabel,
+                  format: selectedFormat,
+                  duration: safeDur,
+                  ctaText: activeCta.line,
+                }),
+              },
+            },
+          ]);
+          return;
+        }
+      }
 
-    updateStatus();
-    renderChapters();
-  </script>
-</body>
-</html>
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          text: `Listo en modo consola para **${activeNichoLabel}** (${selectedFormat} · **${safeDur}s**). Resalté *puntos clave* y preparé escenas listas para **Mandar a Guion**.`,
+          scriptCandidate: {
+            title: toPascalSlug(text),
+            topic: text,
+            format: selectedFormat,
+            duration: safeDur,
+            scenes: buildScenes({
+              topic: text,
+              nicho: activeNichoLabel,
+              format: selectedFormat,
+              duration: safeDur,
+              ctaText: activeCta.line,
+            }),
+          },
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          text: `Simulación local activa para **${activeNichoLabel}** (**${safeDur}s**). Puedes mandar esta propuesta directo a **Guion**.`,
+          scriptCandidate: {
+            title: toPascalSlug(text),
+            topic: text,
+            format: selectedFormat,
+            duration: safeDur,
+            scenes: buildScenes({
+              topic: text,
+              nicho: activeNichoLabel,
+              format: selectedFormat,
+              duration: safeDur,
+              ctaText: activeCta.line,
+            }),
+          },
+        },
+      ]);
+    } finally {
+      setIsSendingChat(false);
+    }
+  }
+
+  function handleSaveSettings(e) {
+    e.preventDefault();
+    safeWriteStorage({
+      activeTab,
+      geminiApiKey,
+      githubToken,
+      githubRepo,
+      pages,
+      selectedNichoId,
+      customNichoText,
+      selectedFormat,
+      ideaMode,
+      ideas,
+      videoName,
+      scriptTopic,
+      duration,
+      voice,
+      speed,
+      selectedCtaId,
+      scenes,
+      templates,
+      drafts,
+      messages,
+      videos,
+    });
+  }
+
+  function handleResetConsole() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setActiveTab('ideas');
+    setKeySoundEnabled(true);
+    setSelectedNichoId('topografia');
+    setCustomNichoText('');
+    setSelectedFormat('9:16');
+    setIdeaMode('ideas');
+    setDuration(60);
+    setVideoName('ClipKuk');
+    setScriptTopic('Medir el Terreno a Pasos y Evitar Errores de Lindero');
+    setPages(INITIAL_PAGES);
+    setTemplates(INITIAL_TEMPLATES);
+    setDrafts([]);
+    setMessages(INITIAL_MESSAGES);
+    setVideos(INITIAL_VIDEOS);
+    setIdeas(
+      buildIdeas({
+        nichoLabel: 'Topografía y Terrenos',
+        duration: 60,
+        formatId: '9:16',
+        mode: 'ideas',
+      })
+    );
+    showToast('Consola restaurada');
+  }
+
+  const wordCount = scenes.reduce(
+    (sum, sc) =>
+      sum + String(sc.narration || '').trim().split(/\s+/).filter(Boolean).length,
+    0
+  );
+  const targetWords = Math.round(duration * 2.2);
+  const estSeconds = Math.max(duration, Math.round(wordCount / 2.2));
+
+  return (
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#090B10] text-slate-100 flex flex-col">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 w-full bg-[#090B10]/95 backdrop-blur border-b border-[#1E2638] px-3.5 py-2.5">
+        <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('ideas');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+          >
+            <div className="w-9 h-9 rounded-xl bg-[#121622] border border-[#00F5D4]/50 flex items-center justify-center shrink-0">
+              <Zap className="w-4 h-4 text-[#00F5D4]" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono font-black tracking-wider text-sm sm:text-base text-white truncate">
+                  KUKCLIPS
+                </span>
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#9B5DE5]/20 text-[#D8B4FE] border border-[#9B5DE5]/40">
+                  CONSOLA GAMER
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 truncate">
+                {workState.active
+                  ? `${workState.phase} (${workState.progress}%)`
+                  : `${activeNichoLabel} · ${selectedFormat} · ${duration}s`}
+              </p>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => toggleKeySound()}
+              aria-pressed={keySoundEnabled}
+              aria-label="Alternar sonido de teclas gamer"
+              title="Sonido de teclas gamer"
+              className={`font-mono text-[11px] px-2.5 py-1.5 rounded-full border flex items-center gap-1 cursor-pointer ${
+                keySoundEnabled
+                  ? 'bg-[#9B5DE5]/20 text-[#D8B4FE] border-[#9B5DE5]/50'
+                  : 'bg-[#121622] text-slate-400 border-[#1E2638]'
+              }`}
+            >
+              {keySoundEnabled ? (
+                <Keyboard className="w-3.5 h-3.5 text-[#00F5D4]" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5 text-slate-500" />
+              )}
+              <span className="hidden xs:inline sm:inline">
+                {keySoundEnabled ? 'TECLAS ON' : 'TECLAS OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('ajustes')}
+              className={`font-mono text-[11px] px-2.5 py-1.5 rounded-full border flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                hasGeminiKey || hasGithubConfig
+                  ? 'bg-[#00E676]/12 text-[#00E676] border-[#00E676]/40'
+                  : 'bg-[#121622] text-[#00F5D4] border-[#00F5D4]/35'
+              }`}
+            >
+              {hasGeminiKey || hasGithubConfig ? (
+                <Wifi className="w-3.5 h-3.5" />
+              ) : (
+                <WifiOff className="w-3.5 h-3.5 text-[#9B5DE5]" />
+              )}
+              <span>{hasGeminiKey || hasGithubConfig ? 'CONECTADO' : 'SIMULACIÓN'}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none">
+          <div className="bg-[#121622] border border-[#00F5D4]/60 text-white px-3.5 py-2.5 rounded-xl shadow-[0_0_20px_rgba(0,245,212,0.22)] flex items-center gap-2 text-xs font-semibold">
+            <CheckCircle2 className="w-4 h-4 text-[#00F5D4] shrink-0" />
+            <span className="truncate">{toast}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <main className="flex-1 w-full max-w-xl mx-auto px-3.5 pt-3.5 pb-24 space-y-3.5">
+        {/* ================= 1. CHAT ================= */}
+        {activeTab === 'chat' && (
+          <RotatingNeonFrame
+            active={isSendingChat}
+            progress={isSendingChat ? 60 : 0}
+            phaseLabel="GENERANDO RESPUESTA..."
+          >
+            <section className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Terminal className="w-4 h-4 text-[#00F5D4] shrink-0" />
+                  <div className="min-w-0">
+                    <h1 className="text-sm font-bold text-white truncate">
+                      Chat Creativo KukClips
+                    </h1>
+                    <p className="text-xs text-slate-400 truncate">
+                      Pide ideas, ganchos o manda un guion al editor
+                    </p>
+                  </div>
+                </div>
+                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#9B5DE5]/20 text-[#D8B4FE] border border-[#9B5DE5]/40 shrink-0">
+                  {hasGeminiKey ? 'GEMINI' : 'LOCAL'}
+                </span>
+              </div>
+
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {QUICK_PROMPTS.map((qp, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={isSendingChat}
+                    onClick={() => handleSendChat(qp)}
+                    className="text-xs px-3 py-2 rounded-xl bg-[#090B10] hover:bg-[#192033] border border-[#1E2638] hover:border-[#00F5D4]/50 text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {qp}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-0.5">
+                {messages.map((m) => {
+                  const isUser = m.role === 'user';
+                  return (
+                    <div
+                      key={m.id}
+                      className={`flex flex-col ${
+                        isUser ? 'items-end' : 'items-start'
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed border ${
+                          isUser
+                            ? 'bg-[#9B5DE5]/20 border-[#9B5DE5]/50 text-white rounded-br-sm'
+                            : 'bg-[#090B10] border-[#1E2638] text-slate-100 rounded-bl-sm'
+                        }`}
+                      >
+                        <div className="whitespace-pre-line">
+                          {renderChatRichText(m.text)}
+                        </div>
+                        {m.scriptCandidate && !isUser && (
+                          <div className="mt-2.5 pt-2 border-t border-[#1E2638] flex items-center justify-between gap-2">
+                            <span className="font-mono text-[11px] text-slate-400">
+                              {m.scriptCandidate.scenes.length} escenas ·{' '}
+                              {m.scriptCandidate.duration}s
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openInScriptEditor({
+                                  title: m.scriptCandidate.title,
+                                  topic: m.scriptCandidate.topic,
+                                  dur: m.scriptCandidate.duration,
+                                  fmt: m.scriptCandidate.format,
+                                })
+                              }
+                              className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#00F5D4] text-[#090B10] hover:bg-[#38ffe4] flex items-center gap-1 cursor-pointer"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>Mandar a Guion</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={chatEndRef} />
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendChat();
+                }}
+                className="bg-[#090B10] border border-[#1E2638] focus-within:border-[#00F5D4]/60 rounded-2xl p-1.5 flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Escribe un tema o pide un gancho..."
+                  className="flex-1 min-w-0 bg-transparent px-2.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isSendingChat || !chatInput.trim()}
+                  aria-label="Enviar mensaje"
+                  className="w-11 h-11 rounded-xl bg-[#00F5D4] disabled:bg-slate-800 disabled:text-slate-500 text-[#090B10] flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              </form>
+            </section>
+          </RotatingNeonFrame>
+        )}
+
+        {/* ================= 2. IDEAS ================= */}
+        {activeTab === 'ideas' && (
+          <RotatingNeonFrame
+            active={workState.active && workState.scope === 'ideas'}
+            progress={workState.progress}
+            phaseLabel={workState.phase}
+          >
+            <section className="space-y-3.5">
+              {/* Nicho Selector */}
+              <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-[#9B5DE5]" />
+                    <h2 className="text-sm font-bold text-white">Nichos</h2>
+                  </div>
+                  <span className="font-mono text-[11px] text-[#00F5D4] truncate">
+                    {activeNichoLabel}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {DEFAULT_NICHOS.map((n) => {
+                    const active = selectedNichoId === n.id;
+                    return (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedNichoId(n.id);
+                          setIdeas(
+                            buildIdeas({
+                              nichoLabel: n.label,
+                              duration,
+                              formatId: selectedFormat,
+                              mode: ideaMode,
+                            })
+                          );
+                        }}
+                        className={`text-left p-3 rounded-xl border transition cursor-pointer ${
+                          active
+                            ? 'bg-[#00F5D4]/12 border-[#00F5D4] text-white'
+                            : 'bg-[#090B10] border-[#1E2638] text-slate-300 hover:border-slate-600'
+                        }`}
+                      >
+                        <div className="font-mono text-[10px] text-[#9B5DE5]">
+                          {n.tag}
+                        </div>
+                        <div className="text-xs font-bold leading-snug mt-0.5">
+                          {n.label}
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedNichoId('custom')}
+                    className={`text-left p-3 rounded-xl border transition cursor-pointer ${
+                      selectedNichoId === 'custom'
+                        ? 'bg-[#9B5DE5]/20 border-[#9B5DE5] text-white'
+                        : 'bg-[#090B10] border-dashed border-[#1E2638] text-slate-300'
+                    }`}
+                  >
+                    <div className="font-mono text-[10px] text-[#00F5D4] flex items-center gap-1">
+                      <Plus className="w-3 h-3" /> CUSTOM
+                    </div>
+                    <div className="text-xs font-bold leading-snug mt-0.5">
+                      + Nicho propio
+                    </div>
+                  </button>
+                </div>
+
+                {selectedNichoId === 'custom' && (
+                  <input
+                    type="text"
+                    value={customNichoText}
+                    onChange={(e) => setCustomNichoText(e.target.value)}
+                    placeholder="Escribe tu nicho personalizado..."
+                    className="w-full rounded-xl bg-[#090B10] border border-[#9B5DE5]/60 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#00F5D4]"
+                  />
+                )}
+              </div>
+
+              {/* Format + Modes (Ideas / Errores y Mitos / Serie 1-2-3) */}
+              <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
+                <div className="grid grid-cols-3 gap-2">
+                  {FORMATS.map((fmt) => {
+                    const active = selectedFormat === fmt.id;
+                    return (
+                      <button
+                        key={fmt.id}
+                        type="button"
+                        onClick={() => setSelectedFormat(fmt.id)}
+                        className={`p-2 rounded-xl border text-center cursor-pointer ${
+                          active
+                            ? 'bg-[#9B5DE5]/20 border-[#9B5DE5] text-white font-bold'
+                            : 'bg-[#090B10] border-[#1E2638] text-slate-400'
+                        }`}
+                      >
+                        <div className="font-mono text-xs">{fmt.short}</div>
+                        <div className="text-[11px]">{fmt.label.split(' ')[0]}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'ideas', label: 'Ideas', icon: Sparkles },
+                    { id: 'errores', label: 'Errores/Mitos', icon: AlertTriangle },
+                    { id: 'serie', label: 'Serie 1-2-3', icon: Layers },
+                  ].map((m) => {
+                    const Icon = m.icon;
+                    const active = ideaMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => handleGenerateIdeas(m.id)}
+                        className={`py-2 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                          active
+                            ? 'bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4]'
+                            : 'bg-[#090B10] border-[#1E2638] text-slate-300'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={customTopic}
+                    onChange={(e) => setCustomTopic(e.target.value)}
+                    placeholder="Tema libre para mandar a Guion..."
+                    className="flex-1 min-w-0 rounded-xl bg-[#090B10] border border-[#1E2638] focus:border-[#00F5D4] px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={!customTopic.trim()}
+                    onClick={() =>
+                      openInScriptEditor({
+                        title: customTopic,
+                        topic: customTopic,
+                        dur: duration,
+                        fmt: selectedFormat,
+                      })
+                    }
+                    className="px-3.5 py-2.5 rounded-xl bg-[#9B5DE5] disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Crear guion</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={workState.active}
+                  onClick={() => handleGenerateIdeas(ideaMode)}
+                  className="w-full py-3.5 px-4 rounded-xl bg-[#00F5D4] hover:bg-[#33ffe3] disabled:opacity-60 text-[#090B10] font-black text-sm tracking-wide flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,245,212,0.25)] cursor-pointer active:scale-[0.99]"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>GENERAR 3 IDEAS</span>
+                </button>
+              </div>
+
+              {/* Idea Cards */}
+              <div className="space-y-3">
+                {ideas.map((item) => (
+                  <div
+                    key={item.id}
+                    className="bg-[#121622] border border-[#1E2638] hover:border-[#00F5D4]/45 rounded-2xl p-4 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#00F5D4]/12 text-[#00F5D4] border border-[#00F5D4]/30">
+                        {item.badge}
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-400">
+                        {item.format} · {item.duration}s
+                      </span>
+                    </div>
+
+                    <h3 className="text-base font-bold text-white">
+                      {item.title}
+                    </h3>
+
+                    <div className="text-xs text-slate-200 bg-[#090B10] border border-[#1E2638] rounded-xl p-2.5">
+                      <span className="font-mono text-[10px] text-[#9B5DE5] block mb-0.5">
+                        GANCHO
+                      </span>
+                      {item.hook}
+                    </div>
+
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      {item.angle}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openInScriptEditor({
+                          title: item.title,
+                          topic: `${item.title}: ${item.angle}`,
+                          hook: item.hook,
+                          dur: item.duration,
+                          fmt: item.format,
+                        })
+                      }
+                      className="w-full py-2.5 px-3.5 rounded-xl bg-[#192033] hover:bg-[#222b44] border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <span>Crear guion</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </RotatingNeonFrame>
+        )}
+
+        {/* ================= 3. GUION ================= */}
+        {activeTab === 'guion' && (
+          <RotatingNeonFrame
+            active={
+              workState.active &&
+              (workState.scope === 'guion' || workState.scope === 'fabricar')
+            }
+            progress={workState.progress}
+            phaseLabel={workState.phase}
+          >
+            <section className="space-y-3.5">
+              {/* Name, Format, Topic */}
+              <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-mono text-[11px] text-slate-400 mb-1">
+                      NOMBRE DEL CLIP
+                    </label>
+                    <input
+                      type="text"
+                      value={videoName}
+                      onChange={(e) => setVideoName(e.target.value)}
+                      className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] focus:border-[#00F5D4] px-3 py-2.5 text-sm font-mono text-[#00F5D4] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[11px] text-slate-400 mb-1">
+                      FORMATO
+                    </label>
+                    <div className="flex gap-1.5">
+                      {FORMATS.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setSelectedFormat(f.id)}
+                          className={`flex-1 py-2.5 rounded-xl font-mono text-xs border cursor-pointer ${
+                            selectedFormat === f.id
+                              ? 'bg-[#9B5DE5]/25 border-[#9B5DE5] text-white font-bold'
+                              : 'bg-[#090B10] border-[#1E2638] text-slate-400'
+                          }`}
+                        >
+                          {f.short}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-mono text-[11px] text-slate-400 mb-1">
+                    TEMA / ENFOQUE
+                  </label>
+                  <input
+                    type="text"
+                    value={scriptTopic}
+                    onChange={(e) => setScriptTopic(e.target.value)}
+                    className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] focus:border-[#00F5D4] px-3 py-2.5 text-sm text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Duration (60s minimum up to 180s) */}
+              <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#00F5D4]" />
+                    <span className="text-sm font-bold text-white">Duración</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-sm font-bold text-[#00F5D4]">
+                      {duration}s
+                    </span>
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#9B5DE5]/20 text-[#D8B4FE] border border-[#9B5DE5]/35">
+                      Mín. 60s
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-2">
+                  {DURATION_PRESETS.map((sec) => {
+                    const active = duration === sec;
+                    return (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setDuration(clampDuration60To180(sec))}
+                        className={`py-2.5 rounded-xl font-mono text-xs font-bold border cursor-pointer ${
+                          active
+                            ? 'bg-[#00F5D4] text-[#090B10] border-[#00F5D4]'
+                            : 'bg-[#090B10] text-slate-300 border-[#1E2638]'
+                        }`}
+                      >
+                        {sec}s
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDuration((d) => clampDuration60To180(d - 5))
+                    }
+                    aria-label="Restar 5 segundos (mínimo 60s)"
+                    className="w-10 h-10 rounded-xl bg-[#090B10] border border-[#1E2638] hover:border-[#00F5D4] font-mono text-base font-bold text-white flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <input
+                    type="range"
+                    min={60}
+                    max={180}
+                    step={1}
+                    value={duration}
+                    onChange={(e) =>
+                      setDuration(clampDuration60To180(e.target.value))
+                    }
+                    aria-label="Duración en segundos (60s a 180s)"
+                    className="flex-1 accent-[#00F5D4] cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDuration((d) => clampDuration60To180(d + 5))
+                    }
+                    aria-label="Sumar 5 segundos (máximo 180s)"
+                    className="w-10 h-10 rounded-xl bg-[#090B10] border border-[#1E2638] hover:border-[#00F5D4] font-mono text-base font-bold text-white flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
+                  <span>Rango: 60s – 180s</span>
+                  <span>
+                    ~{estSeconds}s · {wordCount}/{targetWords} pal.
+                  </span>
+                </div>
+              </div>
+
+              {/* Hook A/B Variations & Variable CTA */}
+              <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold text-[#00F5D4]">
+                    VARIANTES DE GANCHO (A/B)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHookVariants(
+                        buildHookVariants(scriptTopic, activeNichoLabel)
+                      )
+                    }
+                    className="font-mono text-[11px] text-[#9B5DE5] hover:underline cursor-pointer"
+                  >
+                    Nuevos
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  {hookVariants.map((hv, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleApplyHook(hv)}
+                      className="w-full text-left p-2.5 rounded-xl bg-[#090B10] hover:bg-[#192033] border border-[#1E2638] hover:border-[#00F5D4]/45 text-xs text-slate-200 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span className="line-clamp-2">
+                        <strong className="font-mono text-[#00F5D4] mr-1.5">
+                          #{idx + 1}
+                        </strong>
+                        {hv.replace(/\*/g, '')}
+                      </span>
+                      <span className="font-mono text-[10px] text-[#9B5DE5] shrink-0">
+                        USAR
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="pt-2 border-t border-[#1E2638] space-y-2">
+                  <span className="font-mono text-xs font-bold text-[#9B5DE5] block">
+                    CTA VARIABLE
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {CTA_OPTIONS.map((cta) => {
+                      const active = selectedCtaId === cta.id;
+                      return (
+                        <button
+                          key={cta.id}
+                          type="button"
+                          onClick={() => handleSelectCta(cta)}
+                          className={`p-2 rounded-xl border text-left text-xs font-semibold cursor-pointer ${
+                            active
+                              ? 'bg-[#9B5DE5]/20 border-[#9B5DE5] text-white'
+                              : 'bg-[#090B10] border-[#1E2638] text-slate-300'
+                          }`}
+                        >
+                          {cta.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Voice & Speed */}
+              <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <Volume2 className="w-4 h-4 text-[#9B5DE5]" />
+                  <span className="text-sm font-bold text-white">
+                    Voz y Velocidad
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {VOICES.map((v) => {
+                    const active = voice === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setVoice(v.id)}
+                        className={`p-2.5 rounded-xl border text-left cursor-pointer ${
+                          active
+                            ? 'bg-[#00F5D4]/12 border-[#00F5D4] text-white'
+                            : 'bg-[#090B10] border-[#1E2638] text-slate-300'
+                        }`}
+                      >
+                        <div className="font-mono text-xs font-bold">
+                          {v.label}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {v.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="font-mono text-xs text-slate-300">
+                    Velocidad:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {['-10%', '-5%', '+0%', '+5%'].map((sp) => (
+                      <button
+                        key={sp}
+                        type="button"
+                        onClick={() => setSpeed(sp)}
+                        className={`px-2.5 py-1.5 rounded-lg font-mono text-xs border cursor-pointer ${
+                          speed === sp
+                            ? 'bg-[#9B5DE5] border-[#9B5DE5] text-white font-bold'
+                            : 'bg-[#090B10] border-[#1E2638] text-slate-400'
+                        }`}
+                      >
+                        {sp}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Templates & Drafts */}
+              <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold text-[#00F5D4] flex items-center gap-1.5">
+                    <Bookmark className="w-3.5 h-3.5" />
+                    PLANTILLAS Y BORRADORES
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSaveDraft}
+                    className="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-[#090B10] border border-[#9B5DE5]/50 text-[#D8B4FE] cursor-pointer"
+                  >
+                    + Borrador
+                  </button>
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newTemplateName}
+                    onChange={(e) => setNewTemplateName(e.target.value)}
+                    placeholder="Nombre de plantilla..."
+                    className="flex-1 min-w-0 rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00F5D4]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveTemplate}
+                    className="px-3 py-2 rounded-xl bg-[#192033] border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold shrink-0 cursor-pointer"
+                  >
+                    Guardar
+                  </button>
+                </div>
+
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {templates.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => handleApplyTemplate(tpl)}
+                      className="px-3 py-2 rounded-xl bg-[#090B10] hover:bg-[#192033] border border-[#1E2638] text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {tpl.name}
+                    </button>
+                  ))}
+                </div>
+
+                {drafts.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t border-[#1E2638]">
+                    <span className="font-mono text-[10px] text-slate-400 block">
+                      BORRADORES ({drafts.length})
+                    </span>
+                    {drafts.map((drf) => (
+                      <div
+                        key={drf.id}
+                        className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#090B10] border border-[#1E2638]"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-mono text-xs font-bold text-white truncate">
+                            {drf.title} ({drf.duration}s)
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate">
+                            {drf.topic}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleLoadDraft(drf)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#00F5D4]/15 text-[#00F5D4] font-mono text-[11px] font-bold shrink-0 cursor-pointer"
+                        >
+                          Cargar
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Scenes */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold text-white">
+                    Escenas ({scenes.length})
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={handleAddScene}
+                    className="px-3 py-2 rounded-xl bg-[#121622] hover:bg-[#192033] border border-[#00F5D4]/45 text-[#00F5D4] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Agregar escena</span>
+                  </button>
+                </div>
+
+                {scenes.map((sc, idx) => (
+                  <div
+                    key={sc.id}
+                    className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-bold text-[#9B5DE5]">
+                        ESCENA_0{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteScene(sc.id)}
+                        aria-label={`Eliminar escena ${idx + 1}`}
+                        className="p-2 rounded-lg text-slate-400 hover:text-[#FF2A6D] cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <textarea
+                      rows={3}
+                      value={sc.narration}
+                      onChange={(e) =>
+                        handleUpdateScene(sc.id, 'narration', e.target.value)
+                      }
+                      className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] focus:border-[#00F5D4] p-2.5 text-sm text-white focus:outline-none leading-relaxed"
+                    />
+
+                    <div className="p-2.5 rounded-xl bg-[#090B10]/80 border border-[#1E2638] text-xs leading-relaxed text-slate-200">
+                      <span className="font-mono text-[10px] text-slate-400 block mb-1">
+                        ÉNFASIS (*PALABRA*)
+                      </span>
+                      {renderAsteriskHighlights(sc.narration)}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={sc.visual}
+                      onChange={(e) =>
+                        handleUpdateScene(sc.id, 'visual', e.target.value)
+                      }
+                      placeholder="Nota visual..."
+                      className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-[#9B5DE5]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {fabricateNote && (
+                <div className="bg-[#121622] border border-[#00E676]/50 rounded-2xl p-3.5 text-xs text-[#D1FAE5] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#00E676] shrink-0" />
+                    <span>{fabricateNote}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('videos')}
+                    className="font-mono text-[11px] font-bold text-[#00F5D4] underline shrink-0 cursor-pointer"
+                  >
+                    Ver
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={workState.active}
+                onClick={handleFabricarVideo}
+                className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-[#00F5D4] to-[#00d4b8] hover:brightness-105 disabled:opacity-60 text-[#090B10] font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(0,245,212,0.3)] cursor-pointer active:scale-[0.99]"
+              >
+                <Play className="w-5 h-5 fill-current" />
+                <span>FABRICAR VIDEO</span>
+              </button>
+            </section>
+          </RotatingNeonFrame>
+        )}
+
+        {/* ================= 4. MIS VIDEOS ================= */}
+        {activeTab === 'videos' && (
+          <section className="space-y-3.5">
+            <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-white">Mis Videos</h2>
+                <p className="text-xs text-slate-400">
+                  Portada, páginas múltiples, programación, reintento y Replicar
+                </p>
+              </div>
+              <span className="font-mono text-[11px] px-2.5 py-1 rounded-full bg-[#00F5D4]/12 text-[#00F5D4] border border-[#00F5D4]/30 shrink-0">
+                {videos.length} CLIPS
+              </span>
+            </div>
+
+            {videos.map((vid) => {
+              const isOpen = expandedVideoId === vid.id;
+              const selectedSet = new Set(vid.selectedPageIds || []);
+              const statusMap = vid.pagePublishStatus || {};
+
+              return (
+                <div
+                  key={vid.id}
+                  className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-mono text-base font-bold text-white truncate">
+                          {vid.title}
+                        </h3>
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#00E676]/12 text-[#00E676] border border-[#00E676]/40">
+                          {vid.status.toUpperCase()} · {vid.progress}%
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-300 mt-1 line-clamp-2">
+                        {vid.topic}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedVideoId((curr) =>
+                          curr === vid.id ? null : vid.id
+                        )
+                      }
+                      className="px-2.5 py-1.5 rounded-xl bg-[#090B10] border border-[#1E2638] text-[11px] font-mono text-[#00F5D4] shrink-0 cursor-pointer"
+                    >
+                      {isOpen ? 'Cerrar' : 'Paquete'}
+                    </button>
+                  </div>
+
+                  <div className="w-full h-2 rounded-full bg-[#090B10] overflow-hidden border border-[#1E2638]">
+                    <div
+                      className="h-full bg-[#00E676]"
+                      style={{ width: `${vid.progress}%` }}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleReplicate(vid)}
+                      className="py-2.5 px-2 rounded-xl bg-[#9B5DE5]/20 hover:bg-[#9B5DE5]/30 border border-[#9B5DE5]/50 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Repeat className="w-3.5 h-3.5 text-[#D8B4FE]" />
+                      <span>Replicar</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopyPackage(vid)}
+                      className="py-2.5 px-2 rounded-xl bg-[#090B10] hover:bg-[#192033] border border-[#1E2638] hover:border-[#00F5D4]/45 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedId === vid.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#00E676]" />
+                          <span className="text-[#00E676]">Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-[#00F5D4]" />
+                          <span>Copiar</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleExportJson(vid)}
+                      className="py-2.5 px-2 rounded-xl bg-[#00E676]/15 hover:bg-[#00E676]/25 border border-[#00E676]/50 text-[#00E676] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>JSON</span>
+                    </button>
+                  </div>
+
+                  {isOpen && (
+                    <div className="pt-3 border-t border-[#1E2638] space-y-3.5">
+                      {/* Cover + Network-safe fallback preview */}
+                      <div className="bg-[#090B10] border border-[#1E2638] rounded-xl p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold text-[#00F5D4]">
+                            PORTADA Y ZONA SEGURA
+                          </span>
+                          <div className="flex gap-1">
+                            {['TikTok', 'Facebook', 'YouTube'].map((net) => (
+                              <button
+                                key={net}
+                                type="button"
+                                onClick={() => setSafeZoneNetwork(net)}
+                                className={`px-2 py-0.5 rounded font-mono text-[10px] border cursor-pointer ${
+                                  safeZoneNetwork === net
+                                    ? 'bg-[#9B5DE5]/25 border-[#9B5DE5] text-white'
+                                    : 'bg-[#121622] border-[#1E2638] text-slate-400'
+                                }`}
+                              >
+                                {net}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={vid.coverText || ''}
+                          onChange={(e) =>
+                            updateVideo(vid.id, { coverText: e.target.value })
+                          }
+                          placeholder="Texto de portada..."
+                          className="w-full rounded-xl bg-[#121622] border border-[#1E2638] focus:border-[#00F5D4] px-3 py-2 text-xs font-bold text-white focus:outline-none"
+                        />
+
+                        <div className="relative h-36 rounded-xl bg-gradient-to-br from-[#121622] via-[#192033] to-[#090B10] border border-[#00F5D4]/35 p-3 flex flex-col justify-between overflow-hidden">
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
+                              {safeZoneNetwork.toUpperCase()} SAFE ZONE
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400">
+                              {vid.duration}s
+                            </span>
+                          </div>
+
+                          <div className="pr-8 font-mono text-sm sm:text-base font-black text-white leading-tight">
+                            {vid.coverText || vid.title}
+                          </div>
+
+                          <div className="font-mono text-[10px] text-[#D8B4FE]">
+                            Margen seguro para íconos y botones de red
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Headline, Description, Hashtags */}
+                      <div className="space-y-2">
+                        <div>
+                          <label className="block font-mono text-[10px] text-slate-400 mb-1">
+                            TÍTULO
+                          </label>
+                          <input
+                            type="text"
+                            value={vid.headline || ''}
+                            onChange={(e) =>
+                              updateVideo(vid.id, { headline: e.target.value })
+                            }
+                            className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00F5D4]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-mono text-[10px] text-slate-400 mb-1">
+                            DESCRIPCIÓN
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={vid.description || ''}
+                            onChange={(e) =>
+                              updateVideo(vid.id, {
+                                description: e.target.value,
+                              })
+                            }
+                            className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#00F5D4]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-mono text-[10px] text-slate-400 mb-1">
+                            HASHTAGS
+                          </label>
+                          <input
+                            type="text"
+                            value={vid.hashtags || ''}
+                            onChange={(e) =>
+                              updateVideo(vid.id, { hashtags: e.target.value })
+                            }
+                            className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-xs font-mono text-[#00F5D4] focus:outline-none focus:border-[#00F5D4]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Multi-page selection + Scheduling + Per-page retry */}
+                      <div className="bg-[#090B10] border border-[#1E2638] rounded-xl p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold text-[#9B5DE5]">
+                            PÁGINAS ({selectedSet.size} SEL.)
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateVideo(vid.id, { scheduleMode: 'inmediato' })
+                              }
+                              className={`px-2 py-1 rounded font-mono text-[10px] border cursor-pointer ${
+                                vid.scheduleMode === 'inmediato'
+                                  ? 'bg-[#00F5D4] text-[#090B10] border-[#00F5D4] font-bold'
+                                  : 'bg-[#121622] text-slate-400 border-[#1E2638]'
+                              }`}
+                            >
+                              Ahora
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateVideo(vid.id, {
+                                  scheduleMode: 'programado',
+                                })
+                              }
+                              className={`px-2 py-1 rounded font-mono text-[10px] border flex items-center gap-1 cursor-pointer ${
+                                vid.scheduleMode === 'programado'
+                                  ? 'bg-[#9B5DE5] text-white border-[#9B5DE5] font-bold'
+                                  : 'bg-[#121622] text-slate-400 border-[#1E2638]'
+                              }`}
+                            >
+                              <Calendar className="w-3 h-3" />
+                              <span>Programar</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {vid.scheduleMode === 'programado' && (
+                          <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+                            <span>Hora de publicación:</span>
+                            <input
+                              type="time"
+                              value={vid.scheduleTime || '20:00'}
+                              onChange={(e) =>
+                                updateVideo(vid.id, {
+                                  scheduleTime: e.target.value,
+                                })
+                              }
+                              className="rounded-lg bg-[#121622] border border-[#1E2638] px-2.5 py-1 font-mono text-xs text-[#00F5D4]"
+                            />
+                          </div>
+                        )}
+
+                        <div className="space-y-1.5">
+                          {pages.map((pg) => {
+                            const checked = selectedSet.has(pg.id);
+                            const st = statusMap[pg.id] || 'Pendiente';
+                            const isError = st === 'Error';
+
+                            return (
+                              <div
+                                key={pg.id}
+                                className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#121622] border border-[#1E2638]"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => toggleVideoPage(vid, pg.id)}
+                                  className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+                                >
+                                  <span
+                                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+                                      checked
+                                        ? 'bg-[#00F5D4] border-[#00F5D4] text-[#090B10]'
+                                        : 'bg-[#090B10] border-slate-600 text-transparent'
+                                    }`}
+                                  >
+                                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-white truncate">
+                                      {pg.name}
+                                    </div>
+                                    <div className="font-mono text-[10px] text-slate-400 truncate">
+                                      {pg.network} · {pg.handle}
+                                    </div>
+                                  </div>
+                                </button>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <span
+                                    className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
+                                      st === 'Publicado'
+                                        ? 'bg-[#00E676]/12 text-[#00E676] border-[#00E676]/35'
+                                        : isError
+                                        ? 'bg-[#FF2A6D]/15 text-[#FF2A6D] border-[#FF2A6D]/40'
+                                        : 'bg-[#090B10] text-slate-300 border-[#1E2638]'
+                                    }`}
+                                  >
+                                    {st}
+                                  </span>
+                                  {isError && (
+                                    <button
+                                      type="button"
+                                      onClick={() => retryPage(vid, pg.id)}
+                                      aria-label={`Reintentar en ${pg.name}`}
+                                      className="p-1.5 rounded-lg bg-[#9B5DE5]/25 text-[#D8B4FE] hover:bg-[#9B5DE5]/40 cursor-pointer"
+                                    >
+                                      <RefreshCw className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => publishToPages(vid)}
+                          className="w-full py-2.5 px-3 rounded-xl bg-[#00F5D4] hover:bg-[#38ffe4] text-[#090B10] font-mono text-xs font-black cursor-pointer"
+                        >
+                          {vid.scheduleMode === 'programado'
+                            ? `PROGRAMAR EN ${selectedSet.size} PÁGINA(S)`
+                            : `PUBLICAR EN ${selectedSet.size} PÁGINA(S)`}
+                        </button>
+                      </div>
+
+                      {/* Notes */}
+                      <div>
+                        <label className="block font-mono text-[10px] text-slate-400 mb-1">
+                          NOTAS
+                        </label>
+                        <input
+                          type="text"
+                          value={vid.notes || ''}
+                          onChange={(e) =>
+                            updateVideo(vid.id, { notes: e.target.value })
+                          }
+                          placeholder="Notas de rendimiento o ajustes..."
+                          className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-[#9B5DE5]"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        )}
+
+        {/* ================= 5. AJUSTES ================= */}
+        {activeTab === 'ajustes' && (
+          <form onSubmit={handleSaveSettings} className="space-y-3.5">
+            <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-[#00F5D4]" />
+                <h2 className="text-sm font-bold text-white">
+                  Ajustes, Páginas y Conexión
+                </h2>
+              </div>
+              <p className="text-xs text-slate-400">
+                Conecta tu Gemini API Key y tu Token de GitHub cuando quieras, o
+                úsalo en modo simulación local.
+              </p>
+            </div>
+
+            {/* Gamer Keystroke Sound Toggle */}
+            <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-2">
+                  <Keyboard className="w-4 h-4 text-[#00F5D4] shrink-0" />
+                  <span className="font-mono text-xs font-bold text-white">
+                    Sonido de teclas gamer
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Switch mecánico sintetizado al escribir en campos y notas (sin archivos externos).
+                </p>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={keySoundEnabled}
+                onClick={() => toggleKeySound()}
+                className={`px-3.5 py-2 rounded-xl font-mono text-xs font-black border shrink-0 transition cursor-pointer ${
+                  keySoundEnabled
+                    ? 'bg-[#00F5D4] text-[#090B10] border-[#00F5D4]'
+                    : 'bg-[#090B10] text-slate-400 border-[#1E2638]'
+                }`}
+              >
+                {keySoundEnabled ? 'ACTIVADO' : 'DESHABILITADO'}
+              </button>
+            </div>
+
+            {/* Pages Manager */}
+            <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-3">
+              <span className="font-mono text-xs font-bold text-[#00F5D4] block">
+                PÁGINAS Y CANALES ({pages.length})
+              </span>
+
+              <div className="space-y-1.5">
+                {pages.map((pg) => (
+                  <div
+                    key={pg.id}
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#090B10] border border-[#1E2638]"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-white truncate">
+                        {pg.name}
+                      </div>
+                      <div className="font-mono text-[10px] text-slate-400">
+                        {pg.network} · {pg.handle}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPages((prev) => prev.filter((x) => x.id !== pg.id))
+                      }
+                      aria-label={`Quitar ${pg.name}`}
+                      className="p-2 text-slate-400 hover:text-[#FF2A6D] cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                <select
+                  value={newPageNetwork}
+                  onChange={(e) => setNewPageNetwork(e.target.value)}
+                  className="rounded-xl bg-[#090B10] border border-[#1E2638] px-2.5 py-2 text-xs text-white focus:outline-none"
+                >
+                  <option value="Facebook">Facebook</option>
+                  <option value="TikTok">TikTok</option>
+                  <option value="YouTube">YouTube</option>
+                </select>
+                <input
+                  type="text"
+                  value={newPageName}
+                  onChange={(e) => setNewPageName(e.target.value)}
+                  placeholder="Nombre de página..."
+                  className="rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={newPageHandle}
+                  onChange={(e) => setNewPageHandle(e.target.value)}
+                  placeholder="@usuario o canal"
+                  className="rounded-xl bg-[#090B10] border border-[#1E2638] px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleAddPage}
+                className="w-full py-2.5 rounded-xl bg-[#192033] hover:bg-[#222b44] border border-[#00F5D4]/40 text-[#00F5D4] font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>AGREGAR PÁGINA</span>
+              </button>
+            </div>
+
+            {/* Gemini API Key */}
+            <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-2">
+              <label className="block font-mono text-xs font-bold text-[#00F5D4]">
+                GEMINI API KEY
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  type={showGeminiKey ? 'text' : 'password'}
+                  value={geminiApiKey}
+                  onChange={(e) => setGeminiApiKey(e.target.value)}
+                  placeholder="AIzaSy... (opcional)"
+                  className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] focus:border-[#00F5D4] pl-3.5 pr-11 py-2.5 text-sm font-mono text-white placeholder-slate-600 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowGeminiKey((s) => !s)}
+                  aria-label="Mostrar u ocultar Gemini API Key"
+                  className="absolute right-2 p-2 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  {showGeminiKey ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* GitHub PAT & Repository */}
+            <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-4 space-y-3">
+              <label className="block font-mono text-xs font-bold text-[#9B5DE5]">
+                GITHUB TOKEN Y REPOSITORIO
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  type={showGithubToken ? 'text' : 'password'}
+                  value={githubToken}
+                  onChange={(e) => setGithubToken(e.target.value)}
+                  placeholder="github_pat_... (opcional)"
+                  className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] focus:border-[#9B5DE5] pl-3.5 pr-11 py-2.5 text-sm font-mono text-white placeholder-slate-600 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowGithubToken((s) => !s)}
+                  aria-label="Mostrar u ocultar GitHub Token"
+                  className="absolute right-2 p-2 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  {showGithubToken ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+
+              <input
+                type="text"
+                value={githubRepo}
+                onChange={(e) => setGithubRepo(e.target.value)}
+                placeholder="usuario/repositorio"
+                className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] focus:border-[#00F5D4] px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none"
+              />
+            </div>
+
+            {settingsBanner && (
+              <div className="bg-[#00E676]/12 border border-[#00E676]/45 text-[#00E676] rounded-xl p-3 text-xs font-medium flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>{settingsBanner}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full py-3.5 px-4 rounded-2xl bg-[#00F5D4] hover:bg-[#33ffe3] text-[#090B10] font-black text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Sliders className="w-4 h-4" />
+              <span>GUARDAR AJUSTES</span>
+            </button>
+
+            <div className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div className="text-xs text-slate-400">
+                <span className="font-bold text-slate-200 flex items-center gap-1">
+                  <Package className="w-3.5 h-3.5 text-[#9B5DE5]" />
+                  Reiniciar consola
+                </span>
+                Limpia datos guardados y restaura el estado inicial.
+              </div>
+              <button
+                type="button"
+                onClick={handleResetConsole}
+                className="px-3 py-2 rounded-xl bg-[#090B10] hover:bg-[#192033] border border-[#1E2638] text-xs font-mono text-slate-300 flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-[#9B5DE5]" />
+                <span>Reset</span>
+              </button>
+            </div>
+          </form>
+        )}
+      </main>
+
+      {/* Bottom 5-Section Navigation Bar */}
+      <nav
+        aria-label="Navegación principal KukClips"
+        className="fixed bottom-0 inset-x-0 z-40 bg-[#090B10]/95 backdrop-blur border-t border-[#1E2638] px-1.5 py-1.5"
+      >
+        <div className="max-w-xl mx-auto grid grid-cols-5 gap-1">
+          {[
+            { id: 'chat', label: 'Chat', icon: MessageSquare },
+            { id: 'ideas', label: 'Ideas', icon: Sparkles },
+            { id: 'guion', label: 'Guion', icon: FileText },
+            { id: 'videos', label: 'Mis Videos', icon: Film },
+            { id: 'ajustes', label: 'Ajustes', icon: Settings },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl cursor-pointer active:scale-95 ${
+                  active
+                    ? 'bg-[#00F5D4]/12 text-[#00F5D4] border border-[#00F5D4]/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 mb-1 ${
+                    active ? 'text-[#00F5D4]' : 'text-slate-400'
+                  }`}
+                />
+                <span className="text-[11px] font-bold leading-none truncate max-w-full">
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ConsoleErrorBoundary>
+      <KukClipsInnerApp />
+    </ConsoleErrorBoundary>
+  );
+}
+```
