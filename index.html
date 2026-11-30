@@ -3,580 +3,342 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#090B10" />
-  <title>KUKCLIPS — Consola Gamer</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <meta name="theme-color" content="#090b10" />
+  <title>KUKCLIPS PRO — Consola</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background-color: #090B10;
-      color: #F1F5F9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow-x: hidden;
+      background: #090b10;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding-bottom: 76px;
+    }
+    .wrap { max-width: 600px; margin: 0 auto; padding: 12px; }
+    .card {
+      background: #121622;
+      border: 1px solid #1e2638;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase; }
+    input, select, textarea {
+      width: 100%;
+      background: #090b10;
+      color: #fff;
+      border: 1px solid #27324a;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+    }
+    button {
+      background: #1a2234;
+      color: #f8fafc;
+      border: 1px solid #2c3852;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.active, button.primary {
+      background: #00f5d4;
+      color: #090b10;
+      border-color: #00f5d4;
+    }
+    .purple { background: #9b5de5; border-color: #9b5de5; color: #fff; }
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #090b10;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+      border: 1px solid #1e2638;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00f5d4, #9b5de5);
+      transition: width 0.2s ease;
+    }
+    .nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #090b10;
+      border-top: 1px solid #1e2638;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px;
+    }
+    .out {
+      white-space: pre-line;
+      background: #090b10;
+      border: 1px solid #1e2638;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.5;
     }
   </style>
 </head>
 <body>
-  <div id="root"></div>
+  <div class="wrap">
+    <div class="card row" style="justify-content: space-between;">
+      <div>
+        <div style="font-weight: 900; font-size: 15px;">KUKCLIPS <span style="color:#00f5d4;">PRO</span></div>
+        <div id="statusLine" style="font-size: 11px; color: #94a3b8;">Resumen de películas · 9:16 · 110s</div>
+      </div>
+      <div class="row">
+        <button id="btnSound" type="button" class="active">TECLAS ON</button>
+        <button id="btnGoSettings" type="button">CLAVES</button>
+      </div>
+    </div>
 
-  <script type="text/babel">
-    const { useState, useEffect, useRef } = React;
-
-    const STORAGE_KEY = 'kukclips_gamer_console_v8';
-
-    const NICHOS = [
-      {
-        id: 'resumen_peliculas',
-        label: 'Resumen de películas',
-        tag: 'RECAP_MODE',
-        desc: 'Gancho inicial + título y parte + narración cronológica rápida + cierre o cliffhanger.',
-      },
-    ];
-
-    const FORMATS = [
-      { id: '9:16', label: 'Vertical 9:16', short: '9:16' },
-      { id: '16:9', label: 'Horizontal 16:9', short: '16:9' },
-      { id: '1:1', label: 'Cuadrado 1:1', short: '1:1' },
-    ];
-
-    const DURATION_PRESETS = [60, 90, 120, 180, 300, 600];
-    const CHAPTER_PRESETS = [2, 3, 4, 5];
-
-    function clampDuration(val) {
-      const num = Number(val);
-      if (!Number.isFinite(num) || num <= 0) return 110;
-      return Math.min(3600, Math.max(1, Math.round(num)));
-    }
-
-    function clampChapters(val) {
-      const num = Number(val);
-      if (!Number.isFinite(num) || num < 1) return 3;
-      return Math.min(20, Math.max(1, Math.round(num)));
-    }
-
-    function toPascalSlug(text) {
-      const parts = String(text || 'RecapKuk')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z0-9\s]/g, ' ')
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 3)
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
-      return parts.join('') || 'RecapKuk';
-    }
-
-    function safeReadStorage() {
-      try {
-        if (typeof window === 'undefined' || !window.localStorage) return null;
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === 'object' ? parsed : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function safeWriteStorage(payload) {
-      try {
-        if (typeof window === 'undefined' || !window.localStorage) return;
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch {}
-    }
-
-    class GamerKeystrokeAudioEngine {
-      constructor() {
-        this.ctx = null;
-        this.lastPlayedAt = 0;
-      }
-      ensureContext() {
-        if (typeof window === 'undefined') return null;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        if (!this.ctx) this.ctx = new AudioCtx();
-        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-        return this.ctx;
-      }
-      play(keyType = 'char') {
-        try {
-          const nowMs = performance.now();
-          if (nowMs - this.lastPlayedAt < 24) return;
-          this.lastPlayedAt = nowMs;
-
-          const ctx = this.ensureContext();
-          if (!ctx) return;
-
-          const t = ctx.currentTime;
-          const isBackspace = keyType === 'backspace';
-          const isEnter = keyType === 'enter';
-
-          const clickDuration = isEnter ? 0.032 : 0.018;
-          const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * clickDuration));
-          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-          const channelData = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) {
-            channelData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
-          }
-
-          const noiseSource = ctx.createBufferSource();
-          noiseSource.buffer = noiseBuffer;
-
-          const bandpass = ctx.createBiquadFilter();
-          bandpass.type = 'bandpass';
-          bandpass.frequency.setValueAtTime(
-            isBackspace ? 1650 : isEnter ? 2450 : 2150 + (Math.random() * 280 - 140),
-            t
-          );
-          bandpass.Q.setValueAtTime(2.6, t);
-
-          const clickGain = ctx.createGain();
-          const peakClick = isEnter ? 0.14 : isBackspace ? 0.09 : 0.11;
-          clickGain.gain.setValueAtTime(0.0001, t);
-          clickGain.gain.linearRampToValueAtTime(peakClick, t + 0.002);
-          clickGain.gain.exponentialRampToValueAtTime(0.0001, t + clickDuration);
-
-          noiseSource.connect(bandpass);
-          bandpass.connect(clickGain);
-          clickGain.connect(ctx.destination);
-          noiseSource.start(t);
-          noiseSource.stop(t + clickDuration + 0.005);
-
-          const thockDuration = isEnter ? 0.065 : isBackspace ? 0.048 : 0.038;
-          const osc = ctx.createOscillator();
-          osc.type = isEnter ? 'triangle' : 'sine';
-          const startFreq = isBackspace ? 135 : isEnter ? 195 : 165 + (Math.random() * 22 - 11);
-          const endFreq = isBackspace ? 58 : isEnter ? 74 : 66;
-
-          osc.frequency.setValueAtTime(startFreq, t);
-          osc.frequency.exponentialRampToValueAtTime(endFreq, t + thockDuration);
-
-          const thockGain = ctx.createGain();
-          const peakThock = isEnter ? 0.13 : isBackspace ? 0.08 : 0.095;
-          thockGain.gain.setValueAtTime(0.0001, t);
-          thockGain.gain.linearRampToValueAtTime(peakThock, t + 0.003);
-          thockGain.gain.exponentialRampToValueAtTime(0.0001, t + thockDuration);
-
-          osc.connect(thockGain);
-          thockGain.connect(ctx.destination);
-          osc.start(t);
-          osc.stop(t + thockDuration + 0.008);
-        } catch {}
-      }
-    }
-
-    const gamerKeyAudio = new GamerKeystrokeAudioEngine();
-
-    function classifyKeystrokeEvent(e) {
-      if (!e || e.metaKey || e.ctrlKey || e.altKey) return null;
-      const target = e.target;
-      if (!target) return null;
-      const tag = String(target.tagName || '').toUpperCase();
-      const isEditableInput =
-        tag === 'TEXTAREA' ||
-        (tag === 'INPUT' &&
-          !['checkbox', 'radio', 'range', 'color', 'file', 'button', 'submit'].includes(
-            String(target.type || '').toLowerCase()
-          )) ||
-        Boolean(target.isContentEditable);
-
-      if (!isEditableInput) return null;
-      if (e.key === 'Backspace' || e.key === 'Delete') return 'backspace';
-      if (e.key === 'Enter') return 'enter';
-      if (typeof e.key === 'string' && e.key.length === 1) return 'char';
-      return null;
-    }
-
-    function buildRecapIdeas({ title, nichoLabel, totalChapters, duration, formatId }) {
-      const total = clampChapters(totalChapters);
-      const dur = clampDuration(duration);
-      const movieTitle = (title || 'esta película').trim();
-
-      return Array.from({ length: total }, (_, idx) => {
-        const cap = idx + 1;
-        const isLast = cap === total;
-        return {
-          id: `recap-${Date.now()}-${cap}`,
-          chapter: cap,
-          totalChapters: total,
-          badge: `${nichoLabel.toUpperCase()} · PARTE ${cap}/${total}`,
-          title: `${movieTitle} — Parte ${cap} de ${total}`,
-          hook:
-            cap === 1
-              ? `Esto es *${movieTitle}*, *parte ${cap}*: arranca el momento más tenso antes de explicar el origen.`
-              : `Esto es *${movieTitle}*, *parte ${cap}*: retoma el punto crítico donde quedó la parte ${cap - 1}.`,
-          angle: isLast
-            ? 'Narración cronológica acelerada hasta el desenlace + reflexión final y pregunta para comentarios.'
-            : `Resumen cronológico del bloque ${cap} con giros clave y cierre con pregunta/cliffhanger para la parte ${cap + 1}.`,
-          format: formatId,
-          duration: dur,
-        };
-      });
-    }
-
-    function buildRecapScenes({ title, nichoLabel, chapter, totalChapters, format, duration }) {
-      const cap = Math.min(clampChapters(totalChapters), Math.max(1, Number(chapter) || 1));
-      const total = clampChapters(totalChapters);
-      const dur = clampDuration(duration);
-      const cleanTitle = (title || 'esta película').trim();
-      const isLast = cap === total;
-
-      return [
-        {
-          id: `sc-${Date.now()}-1`,
-          narration: `Arranca el momento más tenso de *${cleanTitle}*. Esto es *${cleanTitle}* (${nichoLabel}), *parte ${cap} de ${total}*.`,
-          visual: `Gancho en ${format} (${dur}s) con título y parte ${cap}/${total} en pantalla.`,
-        },
-        {
-          id: `sc-${Date.now()}-2`,
-          narration: `Después de lo ocurrido, la situación se complica y estalla un *giro clave* que cambia por completo el rumbo de la historia.`,
-          visual: 'Narración cronológica ágil con cortes rápidos y palabras clave resaltadas.',
-        },
-        {
-          id: `sc-${Date.now()}-3`,
-          narration: isLast
-            ? `Así termina esta historia de *${cleanTitle}*. ¿Qué te pareció el final? Cuéntalo en los *comentarios*.`
-            : `¿Cómo va a salir de este problema? Eso lo veremos en la *parte ${cap + 1}*.`,
-          visual: isLast
-            ? 'Cierre final con pregunta abierta para comentarios.'
-            : `Cliffhanger de cierre anunciando la parte ${cap + 1}.`,
-        },
-      ];
-    }
-
-    function renderAsteriskHighlights(text) {
-      if (!text) return null;
-      return String(text).split(/(\*[^*]+\*)/g).map((piece, idx) => {
-        if (piece.startsWith('*') && piece.endsWith('*') && piece.length > 2) {
-          return (
-            <span
-              key={idx}
-              className="px-1.5 py-0.5 mx-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] font-semibold border border-[#00F5D4]/30"
-            >
-              {piece.slice(1, -1)}
-            </span>
-          );
-        }
-        return <React.Fragment key={idx}>{piece}</React.Fragment>;
-      });
-    }
-
-    function RotatingNeonFrame({ active, progress = 0, phaseLabel = '', children }) {
-      const safePct = Math.min(100, Math.max(0, Math.round(progress)));
-      return (
-        <div className="relative rounded-2xl">
-          {active && (
-            <div aria-hidden="true" className="pointer-events-none absolute -inset-[2px] rounded-2xl overflow-hidden z-0">
-              <div
-                className="w-[220%] h-[220%] -top-[60%] -left-[60%] absolute animate-spin"
-                style={{
-                  animationDuration: '2.1s',
-                  background: 'conic-gradient(from 0deg, transparent 0deg, #00F5D4 70deg, #9B5DE5 155deg, transparent 230deg, #00F5D4 315deg, transparent 360deg)',
-                }}
-              />
-              <div className="absolute inset-[2px] rounded-[14px] bg-[#121622]" />
+    <div id="tab-ideas">
+      <div class="card">
+        <div class="grid2" style="margin-bottom: 10px;">
+          <div>
+            <label>Nicho</label>
+            <select id="nichoSelect">
+              <option value="Resumen de películas">Resumen de películas</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div>
+            <label>Formato</label>
+            <div class="row">
+              <button type="button" class="fmtBtn active" data-fmt="9:16" style="flex:1;">9:16</button>
+              <button type="button" class="fmtBtn" data-fmt="16:9" style="flex:1;">16:9</button>
             </div>
-          )}
-          <div className="relative z-10">
-            {active && (
-              <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-[#090B10]/95 border border-[#00F5D4]/45 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-slate-200 truncate">{phaseLabel || 'PROCESANDO...'}</span>
-                  <span className="font-mono text-xs font-black text-[#00F5D4] shrink-0">{safePct}%</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-[#121622] overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-[#00F5D4] to-[#9B5DE5] transition-all duration-150"
-                    style={{ width: `${safePct}%` }}
-                  />
-                </div>
-              </div>
-            )}
-            {children}
           </div>
         </div>
-      );
+
+        <div style="margin-bottom: 10px;">
+          <label>Película o historia</label>
+          <input id="movieInput" type="text" value="Joker" placeholder="Escribe el título..." />
+        </div>
+
+        <div class="grid2" style="margin-bottom: 10px;">
+          <div>
+            <label>¿Cuántos capítulos?</label>
+            <input id="chaptersInput" type="number" min="1" max="30" value="3" />
+          </div>
+          <div>
+            <label>Duración (segundos)</label>
+            <input id="durationInput" type="number" min="1" max="7200" value="110" />
+          </div>
+        </div>
+
+        <button id="btnGenerate" type="button" class="primary" style="width: 100%; padding: 12px;">
+          GENERAR CAPÍTULOS Y AVANCE
+        </button>
+
+        <div id="progressText" style="font-size: 11px; color: #00f5d4; margin-top: 8px;">Listo (0%)</div>
+        <div class="bar-bg"><div id="progressBar" class="bar-fill"></div></div>
+      </div>
+
+      <div id="chaptersList"></div>
+    </div>
+
+    <div id="tab-guion" style="display:none;">
+      <div class="card">
+        <label>Guion del capítulo seleccionado</label>
+        <textarea id="scriptBox" rows="8"></textarea>
+        <div class="row" style="margin-top: 10px;">
+          <button id="btnSaveClip" type="button" class="primary" style="flex:1;">GUARDAR EN MIS CLIPS</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-videos" style="display:none;">
+      <div id="savedList" class="card">No hay clips guardados todavía.</div>
+    </div>
+
+    <div id="tab-ajustes" style="display:none;">
+      <div class="card">
+        <div style="margin-bottom: 10px;">
+          <label>GitHub Token</label>
+          <input id="ghInput" type="password" placeholder="ghp_... o github_pat_..." />
+        </div>
+        <div style="margin-bottom: 10px;">
+          <label>Repositorio</label>
+          <input id="repoInput" type="text" value="oscmen2026-cpu/prueba" />
+        </div>
+        <div style="margin-bottom: 12px;">
+          <label>Gemini API Key</label>
+          <input id="gemInput" type="password" placeholder="AIza..." />
+        </div>
+        <button id="btnSaveKeys" type="button" class="primary" style="width: 100%;">GUARDAR CLAVES</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button type="button" class="navBtn active" data-tab="ideas">Capítulos</button>
+    <button type="button" class="navBtn" data-tab="guion">Guion</button>
+    <button type="button" class="navBtn" data-tab="videos">Mis Clips</button>
+    <button type="button" class="navBtn" data-tab="ajustes">Ajustes</button>
+  </nav>
+
+  <script>
+    const state = {
+      nicho: 'Resumen de películas',
+      fmt: '9:16',
+      movie: 'Joker',
+      chapters: 3,
+      duration: 110,
+      sound: true,
+      saved: []
+    };
+
+    let audioCtx = null;
+    function clickSound() {
+      if (!state.sound) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = 480;
+        gain.gain.value = 0.025;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.03);
+      } catch (e) {}
     }
 
-    function KukClipsApp() {
-      const stored = safeReadStorage();
+    function updateStatus() {
+      document.getElementById('statusLine').textContent =
+        `${state.nicho} · ${state.fmt} · ${state.duration}s · ${state.chapters} caps`;
+    }
 
-      const [activeTab, setActiveTab] = useState(
-        ['ideas', 'guion', 'videos', 'ajustes'].includes(stored?.activeTab) ? stored.activeTab : 'ideas'
-      );
-      const [keySoundEnabled, setKeySoundEnabled] = useState(
-        typeof stored?.keySoundEnabled === 'boolean' ? stored.keySoundEnabled : true
-      );
-      const [geminiApiKey, setGeminiApiKey] = useState(stored?.geminiApiKey || '');
-      const [githubToken, setGithubToken] = useState(stored?.githubToken || '');
-      const [githubRepo, setGithubRepo] = useState(stored?.githubRepo || 'oscmen2026-cpu/prueba');
-      const [showGeminiKey, setShowGeminiKey] = useState(false);
-      const [showGithubToken, setShowGithubToken] = useState(false);
+    function showTab(tabName) {
+      ['ideas', 'guion', 'videos', 'ajustes'].forEach((t) => {
+        document.getElementById('tab-' + t).style.display = (t === tabName) ? 'block' : 'none';
+      });
+      document.querySelectorAll('.navBtn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+    }
 
-      const [selectedNichoId, setSelectedNichoId] = useState('resumen_peliculas');
-      const [selectedFormat, setSelectedFormat] = useState(
-        ['9:16', '16:9', '1:1'].includes(stored?.selectedFormat) ? stored.selectedFormat : '9:16'
-      );
-      const [totalChapters, setTotalChapters] = useState(() => clampChapters(stored?.totalChapters ?? 3));
-      const [currentChapter, setCurrentChapter] = useState(() =>
-        Math.min(clampChapters(stored?.totalChapters ?? 3), Math.max(1, Number(stored?.currentChapter) || 1))
-      );
-      const [movieTitle, setMovieTitle] = useState(stored?.movieTitle || 'Joker');
-      const [duration, setDuration] = useState(() => clampDuration(stored?.duration ?? 110));
-
-      const activeNicho = NICHOS.find((n) => n.id === selectedNichoId) || NICHOS[0];
-
-      const [ideas, setIdeas] = useState(() =>
-        buildRecapIdeas({
-          title: stored?.movieTitle || 'Joker',
-          nichoLabel: activeNicho.label,
-          totalChapters: clampChapters(stored?.totalChapters ?? 3),
-          duration: clampDuration(stored?.duration ?? 110),
-          formatId: ['9:16', '16:9', '1:1'].includes(stored?.selectedFormat) ? stored.selectedFormat : '9:16',
-        })
-      );
-
-      const [workState, setWorkState] = useState({ active: false, scope: null, progress: 0, phase: '' });
-      const [videoName, setVideoName] = useState(stored?.videoName || 'JokerCap1de3');
-      const [scenes, setScenes] = useState(() =>
-        buildRecapScenes({
-          title: stored?.movieTitle || 'Joker',
-          nichoLabel: activeNicho.label,
-          chapter: 1,
-          totalChapters: clampChapters(stored?.totalChapters ?? 3),
-          format: ['9:16', '16:9', '1:1'].includes(stored?.selectedFormat) ? stored.selectedFormat : '9:16',
-          duration: clampDuration(stored?.duration ?? 110),
-        })
-      );
-
-      const [videos, setVideos] = useState(Array.isArray(stored?.videos) ? stored.videos : []);
-      const [toast, setToast] = useState('');
-      const workIntervalRef = useRef(null);
-      const toastTimerRef = useRef(null);
-
-      function showToast(msg) {
-        setToast(msg);
-        if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-        toastTimerRef.current = window.setTimeout(() => setToast(''), 2200);
+    function renderChapters() {
+      const container = document.getElementById('chaptersList');
+      container.innerHTML = '';
+      for (let i = 1; i <= state.chapters; i++) {
+        const isLast = i === state.chapters;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div style="font-size:11px; color:#9b5de5; font-weight:700;">PARTE ${i} DE ${state.chapters} · ${state.fmt} · ${state.duration}s</div>
+          <div style="font-weight:800; font-size:15px; margin:4px 0;">${state.movie} — Capítulo ${i}</div>
+          <div style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">
+            ${isLast
+              ? `Cierre cronológico de ${state.movie} y pregunta final para comentarios.`
+              : `Gancho inicial, resumen rápido y cierre con gancho para la parte ${i + 1}.`}
+          </div>
+          <button type="button" class="purple" data-cap="${i}" style="width:100%;">ABRIR PARTE ${i} EN GUION</button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          clickSound();
+          document.getElementById('scriptBox').value =
+            `Esto es ${state.movie} (${state.nicho}), parte ${i} de ${state.chapters} (${state.duration}s, ${state.fmt}).\n\n` +
+            `Arranca el momento más tenso y avanza cronológicamente con los giros clave.\n\n` +
+            (isLast
+              ? `Así termina esta parte de ${state.movie}. ¿Qué te pareció? Comenta abajo.`
+              : `¿Cómo va a resolverse esto? Lo vemos en la parte ${i + 1}.`);
+          showTab('guion');
+        });
+        container.appendChild(card);
       }
+    }
 
-      function startAnimatedProgress({ scope, steps, onComplete }) {
-        if (workIntervalRef.current) window.clearInterval(workIntervalRef.current);
-        let pct = 12;
-        const totalSteps = steps.length || 1;
-        setWorkState({ active: true, scope, progress: pct, phase: steps[0] });
-        workIntervalRef.current = window.setInterval(() => {
-          pct = Math.min(100, pct + 22);
-          const idx = Math.min(totalSteps - 1, Math.floor(((pct - 1) / 100) * totalSteps));
-          setWorkState({ active: true, scope, progress: pct, phase: steps[idx] });
-          if (pct >= 100) {
-            window.clearInterval(workIntervalRef.current);
-            workIntervalRef.current = null;
-            window.setTimeout(() => {
-              setWorkState({ active: false, scope: null, progress: 0, phase: '' });
-              if (typeof onComplete === 'function') onComplete();
-            }, 180);
-          }
-        }, 160);
-      }
+    document.getElementById('btnGenerate').addEventListener('click', () => {
+      clickSound();
+      state.nicho = document.getElementById('nichoSelect').value;
+      state.movie = document.getElementById('movieInput').value.trim() || 'Historia';
+      state.chapters = Math.max(1, Math.min(30, parseInt(document.getElementById('chaptersInput').value, 10) || 3));
+      state.duration = Math.max(1, Math.min(7200, parseInt(document.getElementById('durationInput').value, 10) || 110));
+      updateStatus();
 
-      function refreshRecaps(nextTitle = movieTitle, nextChapters = totalChapters, nextDur = duration, nextFmt = selectedFormat, withProgress = false) {
-        const cleanTotal = clampChapters(nextChapters);
-        const cleanCap = Math.min(currentChapter, cleanTotal);
-        setTotalChapters(cleanTotal);
-        setCurrentChapter(cleanCap);
-
-        const applyBuild = () => {
-          setIdeas(
-            buildRecapIdeas({
-              title: nextTitle,
-              nichoLabel: activeNicho.label,
-              totalChapters: cleanTotal,
-              duration: clampDuration(nextDur),
-              formatId: nextFmt,
-            })
-          );
-          if (withProgress) {
-            showToast(`Generados ${cleanTotal} capítulos de ${nextTitle || 'la historia'}`);
-          }
-        };
-
-        if (withProgress) {
-          startAnimatedProgress({
-            scope: 'ideas',
-            steps: [
-              `PREPARANDO ${activeNicho.label.toUpperCase()}`,
-              `ARMANDO ${cleanTotal} CAPÍTULOS (${nextFmt} · ${clampDuration(nextDur)}s)`,
-              'COMPLETADO',
-            ],
-            onComplete: applyBuild,
-          });
-        } else {
-          applyBuild();
+      let pct = 0;
+      const bar = document.getElementById('progressBar');
+      const txt = document.getElementById('progressText');
+      const timer = setInterval(() => {
+        pct += 25;
+        bar.style.width = pct + '%';
+        txt.textContent = `Generando capítulos... (${pct}%)`;
+        if (pct >= 100) {
+          clearInterval(timer);
+          txt.textContent = `Completado (100%) — ${state.chapters} capítulos listos`;
+          renderChapters();
         }
-      }
+      }, 140);
+    });
 
-      useEffect(() => {
-        if (!keySoundEnabled) return undefined;
-        function handleKeyDown(e) {
-          const kind = classifyKeystrokeEvent(e);
-          if (kind) gamerKeyAudio.play(kind);
-        }
-        window.addEventListener('keydown', handleKeyDown, { capture: true });
-        return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
-      }, [keySoundEnabled]);
+    document.querySelectorAll('.fmtBtn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        clickSound();
+        state.fmt = btn.dataset.fmt;
+        document.querySelectorAll('.fmtBtn').forEach((b) => b.classList.toggle('active', b === btn));
+        updateStatus();
+      });
+    });
 
-      useEffect(() => {
-        safeWriteStorage({
-          activeTab,
-          keySoundEnabled,
-          geminiApiKey,
-          githubToken,
-          githubRepo,
-          selectedNichoId,
-          selectedFormat,
-          totalChapters,
-          currentChapter,
-          movieTitle,
-          duration,
-          videoName,
-          scenes,
-          videos,
-        });
-      }, [
-        activeTab,
-        keySoundEnabled,
-        geminiApiKey,
-        githubToken,
-        githubRepo,
-        selectedNichoId,
-        selectedFormat,
-        totalChapters,
-        currentChapter,
-        movieTitle,
-        duration,
-        videoName,
-        scenes,
-        videos,
-      ]);
+    document.getElementById('btnSound').addEventListener('click', (e) => {
+      state.sound = !state.sound;
+      e.target.textContent = state.sound ? 'TECLAS ON' : 'SILENCIO ON';
+      e.target.classList.toggle('active', state.sound);
+      if (state.sound) clickSound();
+    });
 
-      useEffect(() => {
-        return () => {
-          if (workIntervalRef.current) window.clearInterval(workIntervalRef.current);
-          if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-        };
-      }, []);
+    document.getElementById('btnGoSettings').addEventListener('click', () => {
+      clickSound();
+      showTab('ajustes');
+    });
 
-      function openChapterInScript(capNumber) {
-        const cap = Math.min(totalChapters, Math.max(1, Number(capNumber) || 1));
-        startAnimatedProgress({
-          scope: 'guion',
-          steps: [
-            `CARGANDO PARTE ${cap} DE ${totalChapters}`,
-            `FORMATO ${selectedFormat} · ${duration}s`,
-            'GUION LISTO',
-          ],
-          onComplete: () => {
-            setCurrentChapter(cap);
-            setVideoName(toPascalSlug(`${movieTitle} Cap${cap}de${totalChapters}`));
-            setScenes(
-              buildRecapScenes({
-                title: movieTitle,
-                nichoLabel: activeNicho.label,
-                chapter: cap,
-                totalChapters,
-                format: selectedFormat,
-                duration,
-              })
-            );
-            setActiveTab('guion');
-            showToast(`Guion cargado: Parte ${cap} de ${totalChapters}`);
-          },
-        });
-      }
+    document.querySelectorAll('.navBtn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        clickSound();
+        showTab(btn.dataset.tab);
+      });
+    });
 
-      function handleSaveChapter() {
-        const item = {
-          id: `vid-${Date.now()}`,
-          title: toPascalSlug(videoName || `${movieTitle} Cap${currentChapter}`),
-          summary: `${activeNicho.label} · ${movieTitle} · Parte ${currentChapter}/${totalChapters} · ${duration}s · ${selectedFormat}`,
-          scenes,
-        };
-        startAnimatedProgress({
-          scope: 'guion',
-          steps: [
-            `GUARDANDO PARTE ${currentChapter}/${totalChapters}`,
-            'ACTUALIZANDO MIS CLIPS',
-            'COMPLETADO',
-          ],
-          onComplete: () => {
-            setVideos((prev) => [item, ...prev]);
-            showToast(`Guardado: ${item.title}`);
-            setActiveTab('videos');
-          },
-        });
-      }
+    document.getElementById('btnSaveClip').addEventListener('click', () => {
+      clickSound();
+      const txt = document.getElementById('scriptBox').value.trim();
+      if (!txt) return;
+      state.saved.unshift({ title: `${state.movie} (${state.fmt} · ${state.duration}s)`, text: txt });
+      document.getElementById('savedList').innerHTML = state.saved
+        .map((s) => `<div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid #1e2638;"><strong>${s.title}</strong><div class="out" style="margin-top:6px;">${s.text}</div></div>`)
+        .join('');
+      showTab('videos');
+    });
 
-      return (
-        <div className="min-h-screen w-full bg-[#090B10] text-slate-100 flex flex-col">
-          <header className="sticky top-0 z-30 bg-[#090B10]/95 backdrop-blur border-b border-[#1E2638] px-3.5 py-2.5">
-            <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono font-black text-sm text-white truncate">KUKCLIPS</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 truncate">
-                    {activeNicho.label}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-400 truncate">
-                  {workState.active
-                    ? `${workState.phase} (${workState.progress}%)`
-                    : `${selectedFormat} · ${duration}s · ${totalChapters} caps`}
-                </p>
-              </div>
+    document.getElementById('btnSaveKeys').addEventListener('click', () => {
+      clickSound();
+      try {
+        localStorage.setItem('kukclips_gh', document.getElementById('ghInput').value);
+        localStorage.setItem('kukclips_repo', document.getElementById('repoInput').value);
+        localStorage.setItem('kukclips_gem', document.getElementById('gemInput').value);
+      } catch (e) {}
+      alert('Claves guardadas en este navegador.');
+    });
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !keySoundEnabled;
-                    setKeySoundEnabled(next);
-                    if (next) gamerKeyAudio.play('enter');
-                  }}
-                  className={`font-mono text-[11px] px-2.5 py-1.5 rounded-full border cursor-pointer ${
-                    keySoundEnabled
-                      ? 'bg-[#9B5DE5]/20 text-[#D8B4FE] border-[#9B5DE5]/50'
-                      : 'bg-[#121622] text-slate-400 border-[#1E2638]'
-                  }`}
-                >
-                  {keySoundEnabled ? 'TECLAS ON' : 'SILENCIO ON'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('ajustes')}
-                  className="font-mono text-[11px] px-2.5 py-1.5 rounded-full border bg-[#121622] text-[#00F5D4] border-[#00F5D4]/35 cursor-pointer"
-                >
-                  CLAVES
-                </button>
-              </div>
-            </div>
-          </header>
+    try {
+      document.getElementById('ghInput').value = localStorage.getItem('kukclips_gh') || '';
+      document.getElementById('repoInput').value = localStorage.getItem('kukclips_repo') || 'oscmen2026-cpu/prueba';
+      document.getElementById('gemInput').value = localStorage.getItem('kukclips_gem') || '';
+    } catch (e) {}
 
-          {toast && (
-            <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none">
-              <div className="bg-[#121622] border border-[#00F5D4]/60 text-white px-3.5 py-2.5 rounded-xl text-xs font-semibold text-center">
-                {toast}
-              </div>
-            </div>
-          )}
-
-          <main className="flex-1 w-full max-w-xl mx-auto px-3.5 pt-3.5 pb-24 space-y-3.5">
-            {activeTab === 'ideas' && (
-              <RotatingNeonFrame
-                active={workState.active && workState.scope === 'ideas'}
-                progress={work
+    updateStatus();
+    renderChapters();
+  </script>
+</body>
+</html>
