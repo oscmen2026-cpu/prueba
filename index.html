@@ -197,6 +197,30 @@
       } catch {}
     }
 
+    // Google retira modelos de Gemini cada tanto. Se prueban varios en orden y se recuerda el que sirvió.
+    const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+    const GEMINI_MODEL_KEY = 'kukclips_gemini_modelo';
+
+    async function fetchGemini(apiKey, init) {
+      let guardado = '';
+      try { guardado = window.localStorage.getItem(GEMINI_MODEL_KEY) || ''; } catch {}
+      const lista = [guardado, ...GEMINI_MODELS].filter((m, i, a) => m && a.indexOf(m) === i);
+      let ultima = null;
+      for (const modelo of lista) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(String(apiKey || '').trim())}`;
+        const res = await fetch(url, init);
+        if (res.ok) {
+          try { window.localStorage.setItem(GEMINI_MODEL_KEY, modelo); } catch {}
+          return res;
+        }
+        const msg = await res.clone().text().catch(() => '');
+        const modeloNoSirve = res.status === 404 || /no longer available|not found|not supported|deprecated/i.test(msg);
+        ultima = res;
+        if (!modeloNoSirve) return res; // clave mala, límite, etc.: no tiene caso probar otro modelo
+      }
+      return ultima;
+    }
+
     // Busca los ajustes en la llave fija y, si no están, en versiones viejas de la consola (kukclips_*).
     function readSavedSettings() {
       const out = { geminiApiKey: '', githubToken: '', githubRepo: '' };
@@ -821,8 +845,7 @@
             `En cada escena marca 1 o 2 palabras clave entre *asteriscos*.`,
             `Responde SOLO con JSON: {"titulo": "...", "escenas": [{"id": "hook", "texto": "..."}]}. Usa ids cortos sin espacios ni acentos (hook, e2, e3..., cta).`,
           ].filter(Boolean).join(' ');
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey.trim())}`;
-          const res = await fetch(url, {
+          const res = await fetchGemini(geminiApiKey, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1078,8 +1101,7 @@
             return;
           }
           if (hasGeminiKey) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey.trim())}`;
-            const res = await fetch(url, {
+            const res = await fetchGemini(geminiApiKey, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
