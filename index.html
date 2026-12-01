@@ -573,6 +573,7 @@
       const [messages, setMessages] = useState(Array.isArray(stored?.messages) && stored.messages.length ? stored.messages : INITIAL_MESSAGES);
       const [chatInput, setChatInput] = useState('');
       const [isSendingChat, setIsSendingChat] = useState(false);
+      const [isWritingScript, setIsWritingScript] = useState(false);
 
       const [videos, setVideos] = useState(Array.isArray(stored?.videos) && stored.videos.length ? stored.videos : INITIAL_VIDEOS);
       const [expandedVideoId, setExpandedVideoId] = useState(videos[0]?.id || null);
@@ -748,7 +749,7 @@
         }
       }
 
-      function openChapterInScript(capNumber, customHook, customTitle) {
+      function openChapterInScript(capNumber, customHook, customTitle, idea = '') {
         const cap = Math.min(totalChapters, Math.max(1, Number(capNumber) || 1));
         const resolvedTitle = (customTitle ?? movieTitle).trim() || 'Historia';
         // Si el tema no es el de una composición fija, se usa la composición automática (Narrado)
@@ -787,8 +788,76 @@
             setFabricateError('');
             setActiveTab('guion');
             showToast(`Parte ${cap} de ${totalChapters} lista en Guion`);
+            // Tema libre + clave de Gemini: se escribe el guion completo, no solo la plantilla corta.
+            if (compUsar === 'Narrado' && hasGeminiKey) {
+              escribirGuionIA({ titulo: resolvedTitle, cap, idea });
+            }
           },
         });
+      }
+
+      // Pide a Gemini un guion COMPLETO: varias escenas de 2-3 oraciones narradas, listas para la voz.
+      async function escribirGuionIA({ titulo, cap = currentChapter, idea = '' } = {}) {
+        const tema = String(titulo || movieTitle || '').trim();
+        if (!tema) { showToast('Escribe primero el tema'); return; }
+        if (!hasGeminiKey) {
+          showToast('Pon tu clave de Gemini en Ajustes');
+          setFabricateError('Para escribir el guion completo con IA necesitas tu clave de Gemini en Ajustes.');
+          return;
+        }
+        const dur = clampDuration(duration);
+        const n = Math.min(12, Math.max(5, Math.round(dur / 9)));
+        const esUltima = cap >= totalChapters;
+        setIsWritingScript(true);
+        setFabricateError('');
+        setWorkState({ active: true, scope: 'guion', progress: 40, phase: `ESCRIBIENDO GUION DE ${tema.toUpperCase()} CON IA...` });
+        try {
+          const prompt = [
+            `Escribe el guion narrado de un video vertical de ${dur} segundos sobre: "${tema}".`,
+            `Nicho: ${activeNichoLabel}. Es la parte ${cap} de ${totalChapters}.`,
+            idea ? `Ideas o contexto que ya tenemos: ${idea}` : '',
+            `Haz exactamente ${n} escenas. Cada escena es lo que dice el narrador: 2 o 3 oraciones completas y naturales, en español de México, que se entiendan solas, contando la historia en orden (nada de frases cortadas ni instrucciones de cámara).`,
+            `La primera escena es un gancho fuerte que atrape en 3 segundos. La última escena cierra con: ${esUltima ? 'una pregunta para que comenten' : `un suspenso que invite a ver la parte ${cap + 1}`}.`,
+            `En cada escena marca 1 o 2 palabras clave entre *asteriscos*.`,
+            `Responde SOLO con JSON: {"titulo": "...", "escenas": [{"id": "hook", "texto": "..."}]}. Usa ids cortos sin espacios ni acentos (hook, e2, e3..., cta).`,
+          ].filter(Boolean).join(' ');
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey.trim())}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.9 },
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          raw = raw.replace(/^```(json)?/i, '').replace(/```\s*$/, '').trim();
+          const parsed = JSON.parse(raw);
+          const lista = Array.isArray(parsed) ? parsed : parsed?.escenas;
+          const usados = new Set();
+          const nuevas = (Array.isArray(lista) ? lista : [])
+            .map((e, i) => {
+              let id = String(e?.id || `e${i + 1}`).normalize('NFD').replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || `e${i + 1}`;
+              while (usados.has(id)) id = `${id}_${i + 1}`;
+              usados.add(id);
+              return { id, narration: String(e?.texto || e?.narration || '').trim(), visual: 'Composición automática (Narrado)' };
+            })
+            .filter((e) => e.narration);
+          if (nuevas.length < 2) throw new Error('la IA no mandó escenas');
+          setCompositionId('Narrado');
+          setMovieTitle(tema);
+          setVideoName(toPascalSlug(`${tema} Parte${cap}`));
+          setScenes(nuevas);
+          showToast(`Guion completo: ${nuevas.length} escenas`);
+        } catch (err) {
+          setFabricateError(`No se pudo escribir el guion con IA (${err?.message || 'error'}). Intenta otra vez.`);
+          showToast('Falló el guion con IA');
+        } finally {
+          setWorkState({ active: false, scope: null, progress: 0, phase: '' });
+          setIsWritingScript(false);
+        }
       }
 
       function handleReplicateVideo(vid) {
@@ -1029,7 +1098,7 @@
                   id: `a-${Date.now()}`,
                   role: 'assistant',
                   text: aiReply,
-                  scriptCandidate: { topic: text },
+                  scriptCandidate: { topic: text, idea: aiReply },
                 }]);
                 return;
               }
@@ -1169,7 +1238,7 @@
                           <div className="mt-2 pt-2 border-t border-[#1E2638] flex justify-end">
                             <button
                               type="button"
-                              onClick={() => openChapterInScript(1, undefined, m.scriptCandidate.topic)}
+                              onClick={() => openChapterInScript(1, undefined, m.scriptCandidate.topic, m.scriptCandidate.idea || '')}
                               className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#00F5D4] text-[#090B10] cursor-pointer"
                             >
                               Mandar a Guion
@@ -1460,6 +1529,15 @@
                     </div>
                   </div>
 
+                  <button
+                    type="button"
+                    disabled={isWritingScript}
+                    onClick={() => escribirGuionIA({ titulo: movieTitle, cap: currentChapter })}
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#9B5DE5] to-[#00F5D4] text-[#090B10] font-bold text-sm cursor-pointer disabled:opacity-60"
+                  >
+                    {isWritingScript ? 'Escribiendo guion completo...' : `✨ Escribir guion completo con IA · ${movieTitle || 'tema'}`}
+                  </button>
+
                   {scenes.map((sc, idx) => (
                     <div key={`${sc.id}-${idx}`} className="bg-[#121622] border border-[#1E2638] rounded-2xl p-3.5 space-y-2">
                       <div className="flex items-center justify-between">
@@ -1467,7 +1545,7 @@
                         <span className="font-mono text-[10px] text-slate-500">{resolvedComposition}</span>
                       </div>
                       <textarea
-                        rows={2}
+                        rows={4}
                         value={sc.narration}
                         onChange={(e) => setScenes((prev) => prev.map((item, i) => (i === idx ? { ...item, narration: e.target.value } : item)))}
                         className="w-full rounded-xl bg-[#090B10] border border-[#1E2638] p-2.5 text-sm text-white focus:outline-none"
