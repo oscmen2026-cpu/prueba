@@ -45,10 +45,17 @@
     ];
 
     const REMOTION_COMPOSITIONS = [
+      { id: 'Narrado', label: 'Automático · cualquier tema (sin crear composición)' },
       { id: 'TierraMaceta', label: 'TierraMaceta (14 escenas)' },
       { id: 'Gallinero', label: 'Gallinero (16 escenas)' },
       { id: 'Elotero', label: 'Elotero (Fijo)' },
     ];
+
+    const FIXED_COMPOSITIONS = ['TierraMaceta', 'Gallinero', 'Elotero'];
+
+    function validComposition(id) {
+      return id === '__custom__' || REMOTION_COMPOSITIONS.some((c) => c.id === id) ? id : 'Narrado';
+    }
 
     const TIERRA_SCENE_IDS = [
       'hook', 'cement', 'miners', 'drown', 'bugs', 'rewind',
@@ -495,7 +502,7 @@
       const [movieTitle, setMovieTitle] = useState(stored?.movieTitle || 'TierraMaceta');
       const [duration, setDuration] = useState(() => clampDuration(stored?.duration ?? 70));
 
-      const [compositionId, setCompositionId] = useState(stored?.compositionId || 'TierraMaceta');
+      const [compositionId, setCompositionId] = useState(() => validComposition(stored?.compositionId || 'Narrado'));
       const [customComposition, setCustomComposition] = useState(stored?.customComposition || '');
 
       const activeNichoLabel =
@@ -640,6 +647,25 @@
 
       function handleSelectComposition(nextComp) {
         setCompositionId(nextComp);
+        if (nextComp === 'Narrado') {
+          const tituloActual = FIXED_COMPOSITIONS.includes(movieTitle) ? 'Mi historia' : (movieTitle || 'Mi historia');
+          setMovieTitle(tituloActual);
+          setVideoName(toPascalSlug(`${tituloActual} Parte${currentChapter}`));
+          setScenes(
+            buildScenesForComposition({
+              composition: 'Narrado',
+              title: tituloActual,
+              nichoLabel: activeNichoLabel,
+              chapter: currentChapter,
+              totalChapters,
+              format: selectedFormat,
+              duration,
+              ctaText: activeCta.line,
+            })
+          );
+          showToast('Modo automático: cualquier tema');
+          return;
+        }
         if (nextComp !== '__custom__') {
           setVideoName(nextComp);
           setMovieTitle(nextComp);
@@ -697,11 +723,18 @@
       function openChapterInScript(capNumber, customHook, customTitle) {
         const cap = Math.min(totalChapters, Math.max(1, Number(capNumber) || 1));
         const resolvedTitle = (customTitle ?? movieTitle).trim() || 'Historia';
+        // Si el tema no es el de una composición fija, se usa la composición automática (Narrado)
+        const compUsar =
+          FIXED_COMPOSITIONS.includes(resolvedComposition) &&
+          toPascalSlug(resolvedTitle).toLowerCase() !== resolvedComposition.toLowerCase()
+            ? 'Narrado'
+            : resolvedComposition;
+        if (compUsar !== resolvedComposition) setCompositionId(compUsar);
         startAnimatedProgress({
           scope: 'guion',
           steps: [
             `ABRIENDO PARTE ${cap} DE ${totalChapters}`,
-            `COMPOSICIÓN: ${resolvedComposition}`,
+            `COMPOSICIÓN: ${compUsar}`,
             'ESCENAS LISTAS',
           ],
           onComplete: () => {
@@ -711,7 +744,7 @@
             setHookVariants(buildHookVariants(resolvedTitle, cap, totalChapters));
             setScenes(
               buildScenesForComposition({
-                composition: resolvedComposition,
+                composition: compUsar,
                 title: resolvedTitle,
                 nichoLabel: activeNichoLabel,
                 chapter: cap,
@@ -746,9 +779,7 @@
             setSelectedFormat(nextFmt);
             setDuration(nextDur);
             setVideoName(copySlug);
-            if (REMOTION_COMPOSITIONS.some((c) => c.id === comp)) {
-              setCompositionId(comp);
-            }
+            setCompositionId(REMOTION_COMPOSITIONS.some((c) => c.id === comp) ? comp : 'Narrado');
             if (Array.isArray(vid.scenes) && vid.scenes.length > 0) {
               setScenes(vid.scenes.map((sc) => ({ ...sc })));
             }
@@ -771,8 +802,17 @@
           return;
         }
 
-        const targetVideo = resolvedComposition;
+        // En modo automático se manda el tema (ej. ElJokerParte1): GitHub usa la composición dinámica "Narrado"
+        const targetVideo =
+          resolvedComposition === 'Narrado'
+            ? toPascalSlug(videoName || `${movieTitle} Parte${currentChapter}`) || 'Narrado'
+            : resolvedComposition;
         const slug = toPascalSlug(videoName || targetVideo);
+        const escenasConTexto = scenes.filter((sc) => String(sc.narration || '').trim());
+        if (!escenasConTexto.length) {
+          setFabricateError('El guion está vacío: escribe al menos una escena.');
+          return;
+        }
         const safeDur = clampDuration(duration);
         const pedidoCode = `KUK-${String(Date.now()).slice(-4)}`;
 
@@ -782,7 +822,7 @@
           nota: 'Las palabras entre *asteriscos* salen resaltadas en los subtítulos.',
           escenas: scenes.map((sc, i) => ({
             id: sc.id || `escena_${i + 1}`,
-            texto: sc.narration,
+            texto: String(sc.narration || ''),
           })),
         });
 
@@ -838,7 +878,8 @@
           const created = {
             id: `vid-${Date.now()}`,
             pedido: pedidoCode,
-            composition: targetVideo,
+            composition: resolvedComposition,
+            videoSlug: targetVideo,
             title: slug,
             topic: `${targetVideo} · ${movieTitle} (${pedidoCode})`,
             nicho: activeNichoLabel,
