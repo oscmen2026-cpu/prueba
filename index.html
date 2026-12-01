@@ -28,6 +28,7 @@
 
     const STORAGE_KEY = 'kukclips_gamer_console_v11';
     const WORKFLOW_FILE = 'render-voz.yml';
+    const SETTINGS_KEY = 'kukclips_ajustes';
 
     const DEFAULT_NICHOS = [
       {
@@ -190,7 +191,33 @@
       try {
         if (typeof window === 'undefined' || !window.localStorage) return;
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        // Los ajustes van también en una llave fija: si sube la versión de la consola no se pierden.
+        const { geminiApiKey = '', githubToken = '', githubRepo = '' } = payload || {};
+        window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ geminiApiKey, githubToken, githubRepo }));
       } catch {}
+    }
+
+    // Busca los ajustes en la llave fija y, si no están, en versiones viejas de la consola (kukclips_*).
+    function readSavedSettings() {
+      const out = { geminiApiKey: '', githubToken: '', githubRepo: '' };
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return out;
+        const ls = window.localStorage;
+        const keys = [SETTINGS_KEY, STORAGE_KEY];
+        for (let i = 0; i < ls.length; i++) {
+          const k = ls.key(i);
+          if (k && k.startsWith('kukclips') && !keys.includes(k)) keys.push(k);
+        }
+        for (const k of keys) {
+          let d = null;
+          try { d = JSON.parse(ls.getItem(k) || 'null'); } catch {}
+          if (!d || typeof d !== 'object') continue;
+          for (const f of Object.keys(out)) {
+            if (!out[f] && typeof d[f] === 'string' && d[f].trim()) out[f] = d[f];
+          }
+        }
+      } catch {}
+      return out;
     }
 
     class GamerKeystrokeAudioEngine {
@@ -480,6 +507,7 @@
 
     function KukClipsApp() {
       const stored = safeReadStorage();
+      const savedSettings = readSavedSettings();
 
       const [activeTab, setActiveTab] = useState(
         ['chat', 'ideas', 'guion', 'videos', 'ajustes'].includes(stored?.activeTab) ? stored.activeTab : 'guion'
@@ -487,9 +515,9 @@
       const [keySoundEnabled, setKeySoundEnabled] = useState(
         typeof stored?.keySoundEnabled === 'boolean' ? stored.keySoundEnabled : true
       );
-      const [geminiApiKey, setGeminiApiKey] = useState(stored?.geminiApiKey || '');
-      const [githubToken, setGithubToken] = useState(stored?.githubToken || '');
-      const [githubRepo, setGithubRepo] = useState(stored?.githubRepo || 'oscmen2026-cpu/elotero');
+      const [geminiApiKey, setGeminiApiKey] = useState(savedSettings.geminiApiKey);
+      const [githubToken, setGithubToken] = useState(savedSettings.githubToken);
+      const [githubRepo, setGithubRepo] = useState(savedSettings.githubRepo || 'oscmen2026-cpu/elotero');
       const [showGeminiKey, setShowGeminiKey] = useState(false);
       const [showGithubToken, setShowGithubToken] = useState(false);
 
@@ -802,11 +830,19 @@
           return;
         }
 
-        // En modo automático se manda el tema (ej. ElJokerParte1): GitHub usa la composición dinámica "Narrado"
-        const targetVideo =
-          resolvedComposition === 'Narrado'
-            ? toPascalSlug(videoName || `${movieTitle} Parte${currentChapter}`) || 'Narrado'
+        // El tema manda: si eligió una composición fija (TierraMaceta, Gallinero...) pero el tema
+        // es otro (ej. ElJokerParte1), se manda en modo automático y GitHub usa "Narrado".
+        const esFija = (t) => FIXED_COMPOSITIONS.some((c) => c.toLowerCase() === String(t || '').toLowerCase());
+        const temaSlug = !esFija(toPascalSlug(videoName)) && videoName
+          ? toPascalSlug(videoName)
+          : toPascalSlug(`${movieTitle} Parte${currentChapter}`);
+        const esDelTema = (comp) => toPascalSlug(movieTitle).toLowerCase() === comp.toLowerCase();
+        const compFinal =
+          FIXED_COMPOSITIONS.includes(resolvedComposition) && !esDelTema(resolvedComposition)
+            ? 'Narrado'
             : resolvedComposition;
+        if (compFinal !== compositionId && compFinal === 'Narrado') setCompositionId('Narrado');
+        const targetVideo = compFinal === 'Narrado' ? temaSlug || 'Narrado' : compFinal;
         const slug = toPascalSlug(videoName || targetVideo);
         const escenasConTexto = scenes.filter((sc) => String(sc.narration || '').trim());
         if (!escenasConTexto.length) {
@@ -878,7 +914,7 @@
           const created = {
             id: `vid-${Date.now()}`,
             pedido: pedidoCode,
-            composition: resolvedComposition,
+            composition: compFinal,
             videoSlug: targetVideo,
             title: slug,
             topic: `${targetVideo} · ${movieTitle} (${pedidoCode})`,
@@ -965,7 +1001,13 @@
         if (typeof overrideText !== 'string') setChatInput('');
         setIsSendingChat(true);
 
+        const avisar = (msg) =>
+          setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'assistant', text: msg, scriptCandidate: null }]);
         try {
+          if (!hasGeminiKey) {
+            avisar('⚠️ El chat necesita tu *clave de Gemini*. Ponla en **Ajustes** y vuelve a escribir.');
+            return;
+          }
           if (hasGeminiKey) {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey.trim())}`;
             const res = await fetch(url, {
@@ -991,7 +1033,20 @@
                 }]);
                 return;
               }
+              const motivo = data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || 'respuesta vacía';
+              avisar(`⚠️ Gemini no mandó texto (${motivo}). Prueba escribirlo de otra forma.`);
+              return;
             }
+            const err = await res.json().catch(() => ({}));
+            const apiMsg = err?.error?.message || `HTTP ${res.status}`;
+            avisar(
+              res.status === 400 || res.status === 403
+                ? `⚠️ Gemini rechazó tu *clave* (${apiMsg}). Revísala en **Ajustes**.`
+                : res.status === 429
+                ? `⚠️ Se acabó el *límite* gratis de Gemini por ahora (${apiMsg}). Espera unos minutos.`
+                : `⚠️ Gemini falló (${apiMsg}). Intenta otra vez.`
+            );
+            return;
           }
 
           setMessages((prev) => [...prev, {
@@ -1000,6 +1055,8 @@
             text: `Listo para **${activeNichoLabel}** (${selectedFormat} · **${safeDur}s** · Parte ${currentChapter}/${totalChapters}). Toca **Mandar a Guion** para cargarlo.`,
             scriptCandidate: { topic: text },
           }]);
+        } catch (err) {
+          avisar(`⚠️ No hubo conexión con Gemini (${err?.message || 'sin internet'}). Revisa tu internet e intenta otra vez.`);
         } finally {
           setIsSendingChat(false);
         }
